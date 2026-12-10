@@ -17,7 +17,8 @@
 //! rules — re-resolves through the default theme's named ramp, the
 //! same trick the brand.yml package's ggplot2 theme spells out as
 //! explicit foreground/background blends. Brand palette entries and
-//! the semantic slots register as [`Palette::named`] colors, so theme
+//! the semantic slots register as [`Palette::named`](crate::Palette)
+//! colors, so theme
 //! elements can address e.g. `ThemeColor::named("primary")`.
 //!
 //! Typography lands on the root elements: `base` on [`Theme::text`],
@@ -25,7 +26,7 @@
 //! `monospace-inline` / `monospace-block` / `link` on the rich-text
 //! sheet's `code` / `code_block` / `link` selectors. Relative sizes
 //! (`em` / `rem` / `%`) on `base.size` resolve against
-//! [`DEFAULT_TEXT_SIZE_PT`](crate::length::DEFAULT_TEXT_SIZE_PT); on
+//! [`DEFAULT_TEXT_SIZE_PT`]; on
 //! any other slot they become a multiplier on the base size.
 //!
 //! File discovery — noticing a `_brand.yml` in the project root — is
