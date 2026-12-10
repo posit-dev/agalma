@@ -27,6 +27,7 @@ pub mod geom;
 pub mod legend;
 pub mod plot;
 pub mod root;
+pub mod scales;
 pub mod table;
 /// The color walk every named-color validator needs: visits every
 /// [`ThemeColor`]-bearing slot in a theme. Public so a theme *format*
@@ -73,6 +74,12 @@ pub use legend::{
 };
 pub use plot::{PlotTheme, PlotThemePart, DEFAULT_LEGEND_GAP_PT, DEFAULT_LEGEND_SPACING_PT};
 pub use root::{Theme, ThemePart};
+pub use scales::{
+    AlphaScaleDefaults, AlphaScaleDefaultsPart, ColorScaleDefaults, ColorScaleDefaultsPart,
+    LinetypeScaleDefaults, LinetypeScaleDefaultsPart, LinewidthScaleDefaults,
+    LinewidthScaleDefaultsPart, ScaleDefaults, ScaleDefaultsPart, ShapeScaleDefaults,
+    ShapeScaleDefaultsPart, SizeScaleDefaults, SizeScaleDefaultsPart,
+};
 pub use table::{
     FrameSide, InteriorOrientation, RegionRules, RegionRulesPart, ResolvedRule, ResolvedTableCells,
     RulePosition, RuleRegion, TableCellKind, TableCellTheme, TableCellThemePart, TableHeading,

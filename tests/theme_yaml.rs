@@ -1799,3 +1799,97 @@ fn part_rich_removal_then_redefinition_composes() {
 
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// Scale default sequences parse per kind and scale type, merge
+/// wholesale, export and re-load unchanged.
+#[test]
+fn scale_defaults_round_trip() {
+    let theme = load_theme(
+        "extends: default\n\
+         scales:\n\
+         \x20 color:\n\
+         \x20   discrete: [accent, named(panel), \"mix(paper, ink, 0.4)\"]\n\
+         \x20   continuous: [\"#440154\", \"#21918c\", \"#fde725\"]\n\
+         \x20 shape: { discrete: [circle, square] }\n\
+         \x20 linetype: { discrete: [solid, dashed, [6, 2, 1, 2]] }\n\
+         \x20 alpha: { discrete: [0.4, 1], continuous: [0.1, 0.9] }\n\
+         \x20 size: { discrete: [1pt, 0.2 * text.size, 0.5 * text.size] }\n\
+         \x20 linewidth: { continuous: [0.5 * line.width, 2 * line.width] }\n",
+    )
+    .unwrap();
+
+    let colors = theme.scales.color.discrete.as_ref().unwrap();
+    assert_eq!(
+        colors.as_slice(),
+        [
+            ThemeColor::Accent,
+            ThemeColor::named("panel"),
+            ThemeColor::mix(ThemeColor::Paper, ThemeColor::Ink, 0.4),
+        ]
+    );
+    assert_eq!(theme.scales.color.continuous.as_ref().unwrap().len(), 3);
+    assert_eq!(
+        theme.scales.shape.discrete.as_ref().unwrap().as_slice(),
+        [
+            std::sync::Arc::from("circle"),
+            std::sync::Arc::from("square")
+        ]
+    );
+    assert_eq!(theme.scales.linetype.discrete.as_ref().unwrap().len(), 3);
+    assert_eq!(
+        theme.scales.alpha.discrete.as_ref().unwrap().as_slice(),
+        [0.4, 1.0]
+    );
+    // Anchored lengths stay symbolic: the size ramp re-levels with
+    // the root text size at resolve time.
+    assert_eq!(
+        theme.scales.size.discrete.as_ref().unwrap().as_slice(),
+        [
+            Length::Abs(1.0),
+            Length::Anchored(agalma::length::LengthAnchor::TextSize, 0.2),
+            Length::Anchored(agalma::length::LengthAnchor::TextSize, 0.5),
+        ]
+    );
+    assert_eq!(
+        theme
+            .scales
+            .linewidth
+            .continuous
+            .as_ref()
+            .unwrap()
+            .as_slice(),
+        [
+            Length::Anchored(agalma::length::LengthAnchor::LineWidth, 0.5),
+            Length::Anchored(agalma::length::LengthAnchor::LineWidth, 2.0),
+        ]
+    );
+
+    let yaml = agalma::yaml::export_theme(&theme);
+    let loaded = load_theme(&yaml).unwrap_or_else(|e| panic!("{e}\n\n{yaml}"));
+    let mut expected = theme.clone();
+    // The accent anchor round-trips through 8-bit hex (see
+    // `default_theme_fixture_round_trips`).
+    expected.palette.accent = agalma::palette::Color::from_rgba8(0x33, 0x73, 0xd9, 255);
+    assert_eq!(loaded, expected, "\n\nexported:\n{yaml}");
+
+    // A part clearing one sequence and setting another merges
+    // wholesale per sequence.
+    let part = agalma::yaml::load_theme_part(
+        "scales:\n\
+         \x20 color: { discrete: null }\n\
+         \x20 shape: { discrete: [triangle] }\n",
+    )
+    .unwrap();
+    let merged = theme.merge(&part);
+    assert!(merged.scales.color.discrete.is_none());
+    assert_eq!(
+        merged.scales.shape.discrete.as_ref().unwrap().as_slice(),
+        [std::sync::Arc::from("triangle")]
+    );
+    // Untouched kinds keep the base's sequences.
+    assert_eq!(merged.scales.linetype, theme.scales.linetype);
+    assert_eq!(
+        merged.scales.color.continuous,
+        theme.scales.color.continuous
+    );
+}

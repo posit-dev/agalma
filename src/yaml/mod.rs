@@ -33,9 +33,9 @@
 //! linetype micro-grammars are hand-written in `scalar`, and the
 //! keyword tables the loader and the exporter share live in `words`.
 //! The section parsers mirror the theme tree: `palette`, `element`,
-//! `axis`, `plot`, `legend` (with the strips), `geom`, `table` and
-//! `rich`; the exporter's emitters live under `export` on the same
-//! boundaries.
+//! `axis`, `plot`, `legend` (with the strips), `geom`, `table`,
+//! `scales` and `rich`; the exporter's emitters live under `export`
+//! on the same boundaries.
 
 mod axis;
 mod element;
@@ -48,6 +48,7 @@ mod plot;
 mod registry;
 mod rich;
 mod scalar;
+mod scales;
 mod table;
 mod value;
 mod words;
@@ -684,6 +685,9 @@ fn apply_sections(part: &mut ThemePart, map: &mut Map, base: Option<&Inner>) -> 
     }
     if let Some(s) = map.take_str("locale")? {
         part.locale = Some(zygos::Locale::from(s.to_string()));
+    }
+    if let Some(v) = map.take("scales")? {
+        scales::parse_scales(part, v, palette)?;
     }
     if let Some(v) = map.take("rich_text")? {
         rich::parse_rich_text(part, v, palette)?;

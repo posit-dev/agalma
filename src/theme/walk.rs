@@ -18,6 +18,14 @@ pub fn for_each_theme_color(theme: &Theme, f: &mut dyn FnMut(&ThemeColor)) {
     for def in theme.palette.named.values() {
         walk_color(def, f);
     }
+    for seq in [&theme.scales.color.discrete, &theme.scales.color.continuous]
+        .into_iter()
+        .flatten()
+    {
+        for color in seq {
+            walk_color(color, f);
+        }
+    }
     walk_text_element(&theme.text, f);
     walk_line_element(&theme.line, f);
     walk_rect_element(&theme.rect, f);

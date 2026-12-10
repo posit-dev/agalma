@@ -532,6 +532,49 @@ padding: 5.5pt            # between background border and content
 locale: de-DE             # passed through unparsed
 ```
 
+### `scales`
+
+Default value sequences for scales — what a scale falls back to when
+the plot supplies no explicit values. Each scale kind splits by scale
+type, and every sequence is optional; a missing sequence means "no
+opinion" and the consumer uses its own ramps.
+
+```yaml
+scales:
+  color:
+    discrete: [accent, panel, "mix(paper, ink, 0.4)"]   # indexed by category
+    continuous: ["#440154", "#21918c", "#fde725"]       # interpolated across the range
+  shape:
+    discrete: [circle, square, triangle]                # shape-registry names
+  linetype:
+    discrete: [solid, dashed, [6, 2, 1, 2]]             # words or step lists
+  alpha:
+    discrete: [0.4, 1]                                  # values in 0..=1
+  size:
+    discrete: [1pt, 0.2 * text.size, 0.5 * text.size]   # lengths, anchorable
+  linewidth:
+    continuous: [0.5 * line.width, 2 * line.width]      # follows the root line
+```
+
+- All six kinds — `color`, `shape`, `linetype`, `alpha`, `size`,
+  `linewidth` — carry `discrete` and `continuous` fields; the split
+  is uniform even where one side has no mainstream analogue, so
+  consumers are free to give it meaning.
+- Color sequences take the full [color grammar](#color), including
+  palette anchors and named entries. Quote entries whose spelling
+  contains a comma (`mix` / `alpha` calls) inside a flow list.
+- Linetype entries are anything the [linetype grammar](#linetype)
+  reads: a word, an inline step list, or a block step sequence.
+- Size and linewidth entries are [lengths](#length) and stay
+  symbolic: an entry anchored to a root element (`0.2 * text.size`,
+  `0.5 * line.width`) re-levels when the theme's root sizes change —
+  one base-size change moves the whole ramp while keeping its
+  relative spread. The consumer resolves each entry at draw time and,
+  for a continuous sequence, interpolates the resolved pt values.
+- Sequences merge **wholesale**: a child file's `discrete` list
+  replaces the base's, it does not concatenate or merge per entry.
+  `discrete: null` clears the sequence back to no-opinion.
+
 ## The `plot` section
 
 ```yaml

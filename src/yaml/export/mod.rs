@@ -41,6 +41,7 @@ mod palette;
 mod plot;
 mod rich;
 mod scalar;
+mod scales;
 mod table;
 
 use super::words;
@@ -356,6 +357,13 @@ fn emit_theme(w: &mut Emitter, theme: &Theme, base: &Theme, part: Option<&ThemeP
             emit_palette(w, &theme.palette, &base.palette)
         });
     }
+    w.section(&mut first, |w| {
+        if w.differs(&theme.scales, &base.scales) {
+            let opened = w.open_map("scales");
+            scales::emit_scales(w, &theme.scales, &base.scales);
+            w.close_map("scales", opened, Empty::Omit);
+        }
+    });
     w.section(&mut first, |w| {
         if w.differs(&theme.text, &base.text) {
             let opened = w.open_map("text");

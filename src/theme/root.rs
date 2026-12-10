@@ -57,6 +57,12 @@ pub struct Theme {
     /// this.
     pub palette: Palette,
 
+    /// Default value sequences for scales (color, shape, linetype,
+    /// each split by scale type), consulted by a consumer's scales
+    /// when the plot supplies no explicit values. All unset by
+    /// default — a consumer treats missing defaults however it likes.
+    pub scales: super::scales::ScaleDefaults,
+
     // ── Root elements — inherited by every typed sub-element ───────
     /// Root text styling.
     pub text: TextElement,
@@ -176,6 +182,7 @@ impl Default for Theme {
 
         Theme {
             palette,
+            scales: super::scales::ScaleDefaults::default(),
             text,
             line,
             rect,
@@ -268,6 +275,7 @@ impl Theme {
                 palette.named.clear();
                 palette
             },
+            scales: super::scales::ScaleDefaults::default(),
             text: TextElement::default(),
             line: LineElement::default(),
             rect: RectElement::default(),
@@ -362,6 +370,10 @@ pub struct ThemePart {
     /// theme's palette (a `None` definition removes the entry), so
     /// a part can add one named color without restating the ramp.
     pub palette: Option<PalettePart>,
+    /// Optional scale-defaults override. Per scale kind, per scale
+    /// type, tri-state: unset keeps the base, a clear resets to
+    /// no-opinion, a sequence replaces wholesale.
+    pub scales: Option<super::scales::ScaleDefaultsPart>,
     /// Optional root-text override — merged per field.
     pub text: Option<super::element::TextElementPart>,
     /// Optional root-line override — merged per field.
@@ -416,6 +428,9 @@ impl ThemePart {
         if let Some(ref palette_part) = self.palette {
             palette_part.apply(&mut theme.palette);
         }
+        if let Some(ref part) = self.scales {
+            part.apply_to(&mut theme.scales);
+        }
         if let Some(ref part) = self.text {
             part.apply_to(&mut theme.text);
         }
@@ -467,6 +482,7 @@ impl ThemePart {
     pub fn merged_over(&self, base: &Self) -> Self {
         Self {
             palette: merge_palette(&self.palette, &base.palette),
+            scales: merge_scales(&self.scales, &base.scales),
             text: super::element::merge_part(&self.text, &base.text),
             line: super::element::merge_part(&self.line, &base.line),
             rect: super::element::merge_part(&self.rect, &base.rect),
@@ -487,6 +503,18 @@ impl ThemePart {
 
 /// Compose two optional palette overrides, `own` over `base`.
 fn merge_palette(own: &Option<PalettePart>, base: &Option<PalettePart>) -> Option<PalettePart> {
+    match (own, base) {
+        (None, b) => b.clone(),
+        (Some(o), Some(b)) => Some(o.merged_over(b)),
+        (Some(o), None) => Some(o.clone()),
+    }
+}
+
+/// Compose two optional scale-defaults overrides, `own` over `base`.
+fn merge_scales(
+    own: &Option<super::scales::ScaleDefaultsPart>,
+    base: &Option<super::scales::ScaleDefaultsPart>,
+) -> Option<super::scales::ScaleDefaultsPart> {
     match (own, base) {
         (None, b) => b.clone(),
         (Some(o), Some(b)) => Some(o.merged_over(b)),

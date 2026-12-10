@@ -389,6 +389,42 @@ adds one brand color must not wipe the base's `named` ramp:
   load error — the produced theme must be self-consistent; in a part
   it is fine, and references resolve to `ink` at draw time.
 
+### Scale default sequences merge wholesale
+
+The `scales` section carries default value sequences for scales —
+`color`, `shape` and `linetype`, each split by scale type into
+`discrete` and `continuous`:
+
+```yaml
+scales:
+  color:
+    discrete: [accent, panel, "mix(paper, ink, 0.4)"]
+    continuous: ["#440154", "#21918c", "#fde725"]
+  shape: { discrete: [circle, square, triangle] }
+  linetype: { discrete: [solid, dashed, [6, 2, 1, 2]] }
+  alpha: { discrete: [0.4, 1] }
+  size: { discrete: [1pt, 0.2 * text.size, 0.5 * text.size] }
+  linewidth: { continuous: [0.5 * line.width, 2 * line.width] }
+```
+
+These are the values a consumer's scale falls back to when the plot
+supplies no explicit ones; a missing sequence is "no opinion", and the
+consumer's own ramps apply. Unlike the palette's granular merging, a
+sequence is one positional value: a child's list **replaces** the
+base's wholesale, per kind per scale type, and `discrete: null`
+clears it. Color entries take the full color grammar — anchors,
+named entries, `mix` / `alpha` — and named references in a theme
+document validate post-merge like any element color. In a flow list,
+quote an entry whose spelling contains a comma.
+
+Size and linewidth entries are theme `Length`s and stay symbolic in
+the document: an entry anchored to a root element (`0.2 * text.size`,
+`0.5 * line.width`) resolves against the *effective* theme's root
+sizes at draw time, so a child file that changes the base text size
+re-levels an inherited size ramp without restating it. Continuous
+sequences interpolate the resolved pt values, not the symbolic
+lengths.
+
 ### Field naming
 
 YAML keys are the Rust field names with unit suffixes dropped —
