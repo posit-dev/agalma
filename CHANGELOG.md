@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New `brand` feature: `Brand::from_yaml_str` / `from_yaml_file` parse
+  a `_brand.yml` document, and `theme()` / `theme_dark()` /
+  `theme_part(mode)` synthesise a theme from it. Brand colors become
+  palette anchors and named colors; `typography` lands on the root
+  text element, the heading slots, and the rich-text code / link
+  selectors. The `typography.fonts` source list is parsed and exposed
+  as `Brand::fonts` for consumers to register faces.
+
 ## 0.1.0
 
 Initial release. The styling vocabulary (`Length` / `Margin`,

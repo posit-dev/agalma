@@ -52,6 +52,18 @@ the two together). `hephaestus::plot::theme` is a re-export shim over
   to rule regions; hephaestus layers pick reporting onto it via an
   extension trait (`plot::table::TableCellKindPick`), the one
   deliberate seam the extraction leaves.
+- **`src/brand.rs`** (`brand` feature) — synthesising a `Theme` from a
+  `_brand.yml` document: `Brand::from_yaml_str` / `from_yaml_file`,
+  `theme()` / `theme_dark()` over `Theme::default()`, and
+  `theme_part(mode)` for the sparse mapping. Brand colors become
+  palette anchors (`background` → paper, `foreground` → ink,
+  `accent`/`primary` → accent) plus `named` entries, so the default
+  named ramp re-resolves; `typography.base` lands on root `text`,
+  `headings` on `title` / `subtitle`, and `monospace*` / `link` on
+  the rich-text `code` / `code_block` / `link` selectors. The
+  `typography.fonts` source list parses to `Brand::fonts`
+  (`BrandFont` / `BrandFontSource` / `FontDisplay`) for consumers to
+  register faces. File discovery is the consumer's concern.
 - **`src/yaml/`** (`yaml` feature) — the hand-authorable YAML theme
   loader and exporter. `mod.rs` holds the entry points (`load_theme` /
   `load_theme_part` for source strings, `ThemeLoader` for files,

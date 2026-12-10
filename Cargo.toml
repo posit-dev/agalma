@@ -28,6 +28,9 @@ serde_yaml = { version = "0.9", optional = true }
 
 [features]
 yaml = ["dep:serde_yaml"]
+# Synthesising themes from `_brand.yml` documents. Shares the YAML
+# parser with the theme format but is independent of it.
+brand = ["dep:serde_yaml"]
 
 # A built-in theme as YAML — the exporter's canonical layout, and the
 # regeneration path for tests/fixtures/theme_default.yaml.

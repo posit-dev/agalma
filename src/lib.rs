@@ -29,6 +29,8 @@
 //! [`pt`], [`rel`], [`Palette`], [`PalettePart`], [`ThemeColor`],
 //! [`HAlign`], [`VAlign`]; everything else is namespaced by module.
 
+#[cfg(feature = "brand")]
+pub mod brand;
 pub mod css;
 pub mod font;
 pub mod length;
