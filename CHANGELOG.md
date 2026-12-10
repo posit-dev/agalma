@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Breaking: `GeomTheme` collapses to four mark archetypes.** The theme now owns defaults for `point`, `line`, `polygon` and `text` only — not the consumer's geom inventory. Removed the per-geom entries (`segment`, `bspline`, `s9`, `catmull_rom`, `rect`, `ellipse`, `wedge`, the `ribbon_*` and `polygon_*` families) and the `text_fit` / `text_path` / `image` defaults wholesale, along with `ImageDefaults`, `ImageFit`, `TextFitDefaults`, `TextPathDefaults` and their parts, and the `DEFAULT_MIN_FONT_PT` / `DEFAULT_MAX_FONT_PT` / `DEFAULT_TEXT_PATH_ANCHOR_X` / `DEFAULT_IMAGE_OPACITY` constants (consumers keep those locally). `marker_outline_pt` moved into `PointDefaults`. `style::Sampling`
+is removed too — the theme's image defaults were the only thing
+naming it, and a consumer's image geom owns its own sampling
+vocabulary. `TextDefaults.weight` grows into `TextDefaults.font`, a
+full `FontSpec` (family chain, weight, width, style, OpenType
+`features`, variable-font `variations`) — the same vocabulary
+`TextElement` carries — so a theme can pin the text geom's complete
+font selection; in YAML, `plot.geom.text.weight` moves under
+`plot.geom.text.font`. In YAML, `plot.geom` accepts only the four archetype keys, with `marker_outline` nested under `point:`; the old keys are unknown-key load errors. A consumer maps each of its drawing primitives onto one archetype (a stroke-only spline reads `line`; a filled ribbon reads `polygon`) and keeps any finer-grained defaults of its own outside the theme.
+
 - Backdrop-dependent theme colours: `ThemeColor::Contrast(a, b)`
   resolves to whichever of `a` / `b` contrasts more strongly with the
   background it is resolved against — the larger absolute Oklab

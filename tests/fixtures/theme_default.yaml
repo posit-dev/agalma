@@ -165,27 +165,8 @@ plot:
       fill: ink
       stroke: none
       stroke_width: 1pt
+      marker_outline: 0.5pt
     line:
-      stroke: ink
-      width: 1pt
-      cap: butt
-      join: miter
-    segment:
-      stroke: ink
-      width: 1pt
-      cap: butt
-      join: miter
-    bspline:
-      stroke: ink
-      width: 1pt
-      cap: butt
-      join: miter
-    s9:
-      stroke: ink
-      width: 1pt
-      cap: butt
-      join: miter
-    catmull_rom:
       stroke: ink
       width: 1pt
       cap: butt
@@ -196,114 +177,22 @@ plot:
       width: 1pt
       cap: butt
       join: miter
-    polygon_bspline:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    polygon_s9:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    polygon_catmull_rom:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    rect:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    ellipse:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    wedge:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    ribbon:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    ribbon_bspline:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    ribbon_s9:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
-    ribbon_catmull_rom:
-      fill: ink
-      stroke: none
-      width: 1pt
-      cap: butt
-      join: miter
     text:
       size: 12pt
-      anchor_x: 0.5
-      anchor_y: 0.5
-      weight: regular
+      font:
+        weight: regular
       fill: contrast(ink, paper)
-      bg_fill: none
-      bg_stroke: none
-      bg_linewidth: 1pt
-      tracking: 0
-      underline: false
-      strikethrough: false
-      text_stroke: none
-      text_linewidth: 1pt
-      markdown: false
-    text_path:
-      size: 12pt
-      anchor_x: 0
-      anchor_y: 0.5
-      weight: regular
-      fill: ink
-      tracking: 0
-      underline: false
-      strikethrough: false
-      text_stroke: none
-      text_linewidth: 1pt
-      markdown: false
-    text_fit:
-      min_font: 6pt
-      max_font: 96pt
-      weight: regular
-      fill: ink
-      bg_fill: none
-      bg_stroke: none
-      bg_linewidth: 1pt
-      tracking: 0
-      underline: false
-      strikethrough: false
-      text_stroke: none
-      text_linewidth: 1pt
-      markdown: false
-    image:
       anchor_x: 0.5
       anchor_y: 0.5
-      fit: stretch
-      sampling: bilinear
-      opacity: 1
-    marker_outline: 0.5pt
+      bg_fill: none
+      bg_stroke: none
+      bg_linewidth: 1pt
+      tracking: 0
+      underline: false
+      strikethrough: false
+      text_stroke: none
+      text_linewidth: 1pt
+      markdown: false
 
 table:
   footnote:

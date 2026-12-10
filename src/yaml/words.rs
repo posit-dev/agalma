@@ -15,10 +15,10 @@ use zygos::color::ColorSpace;
 use crate::font::GenericFamilyKind;
 use crate::rich::length::StyleField;
 use crate::rich::{Direction as TextDirection, RichTextSheetBase};
-use crate::style::{LinetypeStep, Sampling};
+use crate::style::LinetypeStep;
 use crate::theme::{
-    AlignTo, Direction, FontStyle, FontWidth, HAlign, ImageFit, LengthAnchor, LineStyle, Rotation,
-    Theme, TitleLocation, VAlign,
+    AlignTo, Direction, FontStyle, FontWidth, HAlign, LengthAnchor, LineStyle, Rotation, Theme,
+    TitleLocation, VAlign,
 };
 
 /// The value `word` names in `table`, if any.
@@ -103,19 +103,6 @@ pub(crate) const TITLE_LOCATION_WORDS: &[(&str, TitleLocation)] = &[
 /// Title alignment reference: `panel | edge`.
 pub(crate) const ALIGN_TO_WORDS: &[(&str, AlignTo)] =
     &[("panel", AlignTo::Panel), ("edge", AlignTo::Edge)];
-
-/// Image fit: `stretch | cover | contain`.
-pub(crate) const IMAGE_FIT_WORDS: &[(&str, ImageFit)] = &[
-    ("stretch", ImageFit::Stretch),
-    ("cover", ImageFit::Cover),
-    ("contain", ImageFit::Contain),
-];
-
-/// Image sampling: `nearest | bilinear`.
-pub(crate) const SAMPLING_WORDS: &[(&str, Sampling)] = &[
-    ("nearest", Sampling::Nearest),
-    ("bilinear", Sampling::Bilinear),
-];
 
 /// Legend flow: `auto | horizontal | vertical`.
 pub(crate) const DIRECTION_WORDS: &[(&str, Direction)] = &[

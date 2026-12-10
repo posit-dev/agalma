@@ -1255,13 +1255,3 @@ pub(crate) fn parse_title_location(value: &Value, path: &str) -> Result<TitleLoc
 pub(crate) fn parse_align_to(value: &Value, path: &str) -> Result<crate::theme::AlignTo> {
     one_of(value, path, words::ALIGN_TO_WORDS)
 }
-
-/// `stretch | cover | contain`.
-pub(crate) fn parse_fit(value: &Value, path: &str) -> Result<crate::theme::ImageFit> {
-    one_of(value, path, words::IMAGE_FIT_WORDS)
-}
-
-/// `nearest | bilinear`.
-pub(crate) fn parse_sampling(value: &Value, path: &str) -> Result<crate::style::Sampling> {
-    one_of(value, path, words::SAMPLING_WORDS)
-}

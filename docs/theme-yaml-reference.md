@@ -726,9 +726,14 @@ under `all` for the common "every bottom strip" case.
 
 ### `plot.geom`
 
-Per-geom drawing defaults. The numeric fields' unset state is a fixed
-format constant rather than an inheritance, so `field: null` resets
-them to that constant.
+Drawing defaults for the four mark archetypes — `point`, `line`,
+`polygon`, `text`. The theme does not know the consumer's geom
+inventory: a consumer maps each of its drawing primitives onto one
+archetype (a stroke-only spline reads `line`; a filled ribbon reads
+`polygon`) and keeps any finer-grained defaults of its own outside the
+theme. The numeric fields' unset state is a fixed format constant
+rather than an inheritance, so `field: null` resets them to that
+constant.
 
 ```yaml
 geom:
@@ -738,21 +743,21 @@ geom:
     fill: ink
     stroke: none
     stroke_width: 1pt
-  line:     { stroke: ink, width: 1pt, cap: butt, join: miter }
-  segment:  { stroke: ink, width: 1pt, cap: butt, join: miter }
-  bspline:  { stroke: ink, width: 1pt, cap: butt, join: miter }
-  polygon:  { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
-  rect:     { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
-  ellipse:  { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
-  wedge:    { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
-  ribbon:   { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
-  ribbon_bspline: { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
+    marker_outline: 0.5pt    # outline width for stamped point markers
+  line:    { stroke: ink, width: 1pt, cap: butt, join: miter }
+  polygon: { fill: ink, stroke: none, width: 1pt, cap: butt, join: miter }
   text:
     size: 12pt
+    font:                    # same shape as a text element's font
+      family: [sans-serif]
+      weight: regular
+      width: normal          # ultra-condensed … ultra-expanded
+      style: normal          # normal | italic | { oblique: <deg> }
+      features: { liga: true, tnum: false }
+      variations: { opsz: 14 }
+    fill: ink
     anchor_x: 0.5            # 0 = left, 1 = right
     anchor_y: 0.5            # 0 = bottom, 1 = top
-    weight: regular
-    fill: ink
     bg_fill: none            # label box behind the text
     bg_stroke: none
     bg_linewidth: 1pt
@@ -762,23 +767,7 @@ geom:
     text_stroke: none
     text_linewidth: 1pt
     markdown: false
-  text_path:                 # text along a path; same fields as text
-    anchor_x: 0
-  text_fit:                  # text fitted into a box
-    min_font: 6pt
-    max_font: 96pt
-    # …plus the text fields above
-  image:
-    anchor_x: 0.5
-    anchor_y: 0.5
-    fit: stretch             # stretch | cover | contain
-    sampling: bilinear       # nearest | bilinear
-    opacity: 1
-  marker_outline: 0.5pt      # outline width for point markers that take one
 ```
-
-There is deliberately **no** inheritance between geoms (`ellipse` does
-not inherit from `polygon`); use YAML anchors for the repetition.
 
 ## The `table` section
 

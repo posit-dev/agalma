@@ -17,7 +17,7 @@ use crate::yaml::words;
 /// A `FontSpec` map's entries. The feature / variation lists merge
 /// per tag on load, so they emit only their contents — an emptied
 /// list against a non-empty base has no spelling.
-fn emit_font_spec(w: &mut Emitter, spec: &FontSpec, base: &FontSpec) {
+pub(super) fn emit_font_spec(w: &mut Emitter, spec: &FontSpec, base: &FontSpec) {
     w.opt_field("family", &spec.family, &base.family, |family| {
         family_str(family)
     });

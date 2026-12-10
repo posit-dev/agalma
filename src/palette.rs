@@ -486,7 +486,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn contrast_picks_the_more_distant_candidate_from_the_backdrop() {
         let tc = ThemeColor::contrast(ThemeColor::Ink, ThemeColor::Paper);
         let palette = Palette::default();

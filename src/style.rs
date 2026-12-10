@@ -1,7 +1,6 @@
 //! Small styling enums and helpers shared by the theme tree and a text
-//! layer: [`HAlign`] / [`VAlign`] (alignment within a slot),
-//! [`Sampling`] (image sampling mode), and the named linetype
-//! constructors over [`LinetypeStep`].
+//! layer: [`HAlign`] / [`VAlign`] (alignment within a slot) and the
+//! named linetype constructors over [`LinetypeStep`].
 //!
 //! Measurements live in [`crate::length`] and palette colors in
 //! [`crate::palette`].
@@ -42,22 +41,6 @@ pub enum VAlign {
     Baseline,
     /// Align with the bottom edge of the slot.
     Bottom,
-}
-
-// ─── Image sampling ─────────────────────────────────────────────────────────
-
-/// Image sampling mode used when an image brush is scaled or rotated.
-///
-/// Restricted to the intersection of rasterizer capabilities — Vello
-/// and Blend2D both implement exactly these two modes natively (peniko
-/// itself exposes Low/Medium/High). Lives here rather than with the
-/// brush types in `zygos` because the theme's image defaults name it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Sampling {
-    /// Nearest-neighbour sampling — crisp pixels, no filtering.
-    Nearest,
-    /// Bilinear filtering.
-    Bilinear,
 }
 
 // ─── Named linetype constructors ─────────────────────────────────────────────

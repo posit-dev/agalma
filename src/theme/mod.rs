@@ -61,12 +61,10 @@ pub use element::{
 };
 pub use font::FontSpec;
 pub use geom::{
-    GeomTheme, GeomThemePart, ImageDefaults, ImageDefaultsPart, ImageFit, LineDefaults,
-    LineDefaultsPart, PointDefaults, PointDefaultsPart, ShapeDefaults, ShapeDefaultsPart,
-    TextDefaults, TextDefaultsPart, TextFitDefaults, TextFitDefaultsPart, TextPathDefaults,
-    TextPathDefaultsPart, DEFAULT_GEOM_ANCHOR, DEFAULT_GEOM_FONT_WEIGHT, DEFAULT_IMAGE_OPACITY,
-    DEFAULT_MARKER_OUTLINE_PT, DEFAULT_MAX_FONT_PT, DEFAULT_MIN_FONT_PT, DEFAULT_POINT_SHAPE,
-    DEFAULT_POINT_SIZE_PT, DEFAULT_TEXT_GEOM_SIZE_PT, DEFAULT_TEXT_PATH_ANCHOR_X,
+    GeomTheme, GeomThemePart, LineDefaults, LineDefaultsPart, PointDefaults, PointDefaultsPart,
+    ShapeDefaults, ShapeDefaultsPart, TextDefaults, TextDefaultsPart, TextFontClear,
+    DEFAULT_GEOM_ANCHOR, DEFAULT_GEOM_FONT_WEIGHT, DEFAULT_MARKER_OUTLINE_PT, DEFAULT_POINT_SHAPE,
+    DEFAULT_POINT_SIZE_PT, DEFAULT_TEXT_GEOM_SIZE_PT,
 };
 pub use legend::{
     BarTheme, BarThemePart, Direction, KeyTheme, KeyThemePart, LegendTheme, LegendThemePart,

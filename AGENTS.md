@@ -21,10 +21,8 @@ the two together). `hephaestus::plot::theme` is a re-export shim over
   (semantic color anchors, the named-color map, and references into
   them), plus the zygos `Color` / `ColorSpace` / `lerp_color`
   re-export.
-- **`src/style.rs`** — `HAlign` / `VAlign`, `Sampling` (image sampling
-  mode — here rather than in zygos because the theme's image defaults
-  name it), and the named linetype constructors over the re-exported
-  `LinetypeStep`.
+- **`src/style.rs`** — `HAlign` / `VAlign` and the named linetype
+  constructors over the re-exported `LinetypeStep`.
 - **Crate root** re-exports only the core vocabulary (`Length`,
   `Margin`, `MarginPart`, `LengthAnchor`, `LengthAnchors`, `pt`, `rel`,
   `Palette`, `PalettePart`, `ThemeColor`, `HAlign`, `VAlign`);
@@ -43,8 +41,8 @@ the two together). `hephaestus::plot::theme` is a re-export shim over
 - **`src/theme/`** — the theme tree: `Element<T>` + the three element
   types (`element.rs`), the sparse theme-side `FontSpec` (`font.rs`),
   cascade containers (`cascade.rs`), `AxisTheme` / `PerAxis`
-  (`axis.rs`), `LegendTheme` (`legend.rs`), per-geom defaults plus
-  `ImageFit` (`geom.rs`), `PlotTheme` (`plot.rs`), `TableTheme` plus
+  (`axis.rs`), `LegendTheme` (`legend.rs`), the four mark-archetype
+  defaults (`geom.rs`), `PlotTheme` (`plot.rs`), `TableTheme` plus
   `TableCellKind` (`table.rs`), the top-level `Theme` / `ThemePart`
   (`root.rs`), built-in variants (`builtin.rs`), and `walk.rs`, the
   color walk a theme format validates named-color references against.

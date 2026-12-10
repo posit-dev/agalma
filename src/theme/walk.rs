@@ -173,22 +173,14 @@ fn walk_geom(geom: &GeomTheme, f: &mut dyn FnMut(&ThemeColor)) {
     for color in [&geom.point.fill, &geom.point.stroke].into_iter().flatten() {
         walk_color(color, f);
     }
-    for line in [&geom.line, &geom.segment, &geom.bspline] {
-        if let Some(color) = &line.stroke {
-            walk_color(color, f);
-        }
+    if let Some(color) = &geom.line.stroke {
+        walk_color(color, f);
     }
-    for shape in [
-        &geom.polygon,
-        &geom.rect,
-        &geom.ellipse,
-        &geom.wedge,
-        &geom.ribbon,
-        &geom.ribbon_bspline,
-    ] {
-        for color in [&shape.fill, &shape.stroke].into_iter().flatten() {
-            walk_color(color, f);
-        }
+    for color in [&geom.polygon.fill, &geom.polygon.stroke]
+        .into_iter()
+        .flatten()
+    {
+        walk_color(color, f);
     }
     for color in [
         &geom.text.fill,
@@ -198,19 +190,6 @@ fn walk_geom(geom: &GeomTheme, f: &mut dyn FnMut(&ThemeColor)) {
     ]
     .into_iter()
     .flatten()
-    {
-        walk_color(color, f);
-    }
-    for color in [&geom.text_path.fill, &geom.text_path.text_stroke]
-        .into_iter()
-        .flatten()
-    {
-        walk_color(color, f);
-    }
-    let fit = &geom.text_fit;
-    for color in [&fit.fill, &fit.bg_fill, &fit.bg_stroke, &fit.text_stroke]
-        .into_iter()
-        .flatten()
     {
         walk_color(color, f);
     }
