@@ -21,6 +21,11 @@ Every chrome field resolves by walking most-specific → least-specific and stop
 |---|---|
 | `yaml` | The hand-authorable YAML theme loader and exporter: `extends` chains, palette merges with self-reference substitution, subtree `blank` expansion, color / length / margin micro-grammars, canonical-order export, and a `ThemeRegistry` for drop-in theme folders. Adds `serde_yaml`. |
 
+## Documentation
+
+- [Theme YAML reference](docs/theme-yaml-reference.md) — the full user-facing documentation for the theme file format.
+- [Theme YAML design document](docs/theme-yaml.md) — the format's design rationale, including the default theme serialized in full.
+
 ## Consumers
 
 Built for [hephaestus](https://github.com/posit-dev/hephaestus), a 2D scene renderer for data visualization, which re-exports this crate as `hephaestus::plot::theme`. The theme tree and YAML format are renderer-agnostic by construction — other plotting stacks can consume them without pulling in a renderer.
