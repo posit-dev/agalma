@@ -1,0 +1,30 @@
+[package]
+name = "agalma"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.86"
+description = "Theming vocabulary and theme structures for data visualization: lengths, palettes, element cascades, and a YAML theme format."
+license = "MIT"
+repository = "https://github.com/posit-dev/agalma"
+keywords = ["visualization", "plotting", "theming"]
+categories = ["graphics", "visualization"]
+exclude = ["AGENTS.md"]
+
+# docs.rs builds default features only unless told otherwise, which
+# would hide the YAML loader / exporter entirely.
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dependencies]
+# Color types (`Color`, `ColorSpace`, `lerp_color`) and `LinetypeStep`,
+# re-exported from the style module so consumers name one crate.
+zygos = "0.5"
+kurbo = "0.13"
+# The YAML theme loader / exporter: `extends` chains, the color /
+# length / margin micro-grammars, and canonical-order export.
+# Hand-authorable themes are a format concern, so it's opt-in.
+serde_yaml = { version = "0.9", optional = true }
+
+[features]
+yaml = ["dep:serde_yaml"]
