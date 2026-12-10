@@ -542,6 +542,7 @@ One string grammar covering every `ThemeColor` variant:
 | `mix(a, b, 0.4)` | `Mix(a, b, t, Srgb)` — args are any color expression |
 | `mix(a, b, 0.4, oklab)` | `Mix` in the named `ColorSpace` (trailing, optional) |
 | `alpha(ink, 0.5)` | `Alpha(inner, 0.5)` |
+| `contrast(ink, paper)` | `Contrast(a, b)` — picks whichever candidate contrasts more with the resolve-time backdrop |
 | `none` | "no color" — the reset spelling on `Option<ThemeColor>` fields (`null` is a synonym) |
 
 A bare identifier in color position resolves in this order: palette
@@ -812,8 +813,16 @@ palette:
     tick: mix(paper, ink, 0.8)
     tick_text: mix(paper, ink, 0.7)
 
+scales:
+  color: {}
+  shape: {}
+  linetype: {}
+  alpha: {}
+  size: {}
+  linewidth: {}
+
 text:
-  color: ink
+  color: contrast(ink, paper)
   size: 11pt
   align: center
   valign: middle
@@ -964,7 +973,35 @@ plot:
       width: 1pt
       cap: butt
       join: miter
+    s9:
+      stroke: ink
+      width: 1pt
+      cap: butt
+      join: miter
+    catmull_rom:
+      stroke: ink
+      width: 1pt
+      cap: butt
+      join: miter
     polygon:
+      fill: ink
+      stroke: none
+      width: 1pt
+      cap: butt
+      join: miter
+    polygon_bspline:
+      fill: ink
+      stroke: none
+      width: 1pt
+      cap: butt
+      join: miter
+    polygon_s9:
+      fill: ink
+      stroke: none
+      width: 1pt
+      cap: butt
+      join: miter
+    polygon_catmull_rom:
       fill: ink
       stroke: none
       width: 1pt
@@ -1000,12 +1037,24 @@ plot:
       width: 1pt
       cap: butt
       join: miter
+    ribbon_s9:
+      fill: ink
+      stroke: none
+      width: 1pt
+      cap: butt
+      join: miter
+    ribbon_catmull_rom:
+      fill: ink
+      stroke: none
+      width: 1pt
+      cap: butt
+      join: miter
     text:
       size: 12pt
       anchor_x: 0.5
       anchor_y: 0.5
       weight: regular
-      fill: ink
+      fill: contrast(ink, paper)
       bg_fill: none
       bg_stroke: none
       bg_linewidth: 1pt
@@ -1051,14 +1100,14 @@ plot:
 
 table:
   footnote:
-    color: ink
+    color: contrast(ink, paper)
     size: 0.9x
     align: start
     margin: 0
   heading:
     all:
       text:
-        color: ink
+        color: contrast(ink, paper)
       padding: [3pt, 3.75pt]
     spanner:
       text:
@@ -1079,7 +1128,7 @@ table:
   body:
     all:
       text:
-        color: ink
+        color: contrast(ink, paper)
         size: 0.8x
         align: start
       background:
@@ -1104,7 +1153,7 @@ table:
     text:
       font:
         style: italic
-      color: ink
+      color: contrast(ink, paper)
       align: start
     background:
       fill: mix(panel, paper, 0.5)

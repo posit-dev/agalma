@@ -698,8 +698,17 @@ impl<'a> ColorParser<'a> {
                 close(self)?;
                 Ok(ThemeColor::alpha(inner, a as f32))
             }
+            "contrast" => {
+                let a = self.color()?;
+                if !self.eat(b',') {
+                    return Err(self.err("contrast takes `contrast(a, b)` — expected `,`"));
+                }
+                let b = self.color()?;
+                close(self)?;
+                Ok(ThemeColor::contrast(a, b))
+            }
             _ => Err(self.err(format!(
-                "unknown color function `{name}` (expected mix, alpha or named)"
+                "unknown color function `{name}` (expected mix, alpha, contrast or named)"
             ))),
         }
     }

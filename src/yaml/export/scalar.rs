@@ -82,7 +82,7 @@ pub(super) fn fmt_color(color: &ThemeColor) -> String {
             // time; those spell with the explicit function.
             if matches!(
                 name.as_str(),
-                "paper" | "ink" | "accent" | "none" | "mix" | "alpha" | "named"
+                "paper" | "ink" | "accent" | "none" | "mix" | "alpha" | "contrast" | "named"
             ) {
                 format!("named({name})")
             } else {
@@ -101,6 +101,7 @@ pub(super) fn fmt_color(color: &ThemeColor) -> String {
             s
         }
         ThemeColor::Alpha(inner, a) => format!("alpha({}, {})", fmt_color(inner), fmt_num32(*a)),
+        ThemeColor::Contrast(a, b) => format!("contrast({}, {})", fmt_color(a), fmt_color(b)),
     }
 }
 

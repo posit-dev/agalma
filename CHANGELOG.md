@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Backdrop-dependent theme colours: `ThemeColor::Contrast(a, b)`
+  resolves to whichever of `a` / `b` contrasts more strongly with the
+  background it is resolved against — the larger absolute Oklab
+  lightness difference wins — so text can stay legible across a scaled
+  background that ranges from light to dark. Elements that know their
+  own backdrop supply it through the new `ThemeColor::resolve_against`;
+  `resolve` measures against the palette's `paper`, as before.
+  `ThemeColor::needs_background` reports whether a colour tree contains
+  a `Contrast`. The YAML color grammar gains `contrast(a, b)`, and the
+  default text colours — the root text element's concrete default, the
+  text geom's `fill`, and the default `TableTheme`'s text colours —
+  are now `contrast(ink, paper)` instead of plain `ink`, unchanged on
+  a paper backdrop but flipping to paper over a dark fill.
 - New `brand` feature: `Brand::from_yaml_str` / `from_yaml_file` parse
   a `_brand.yml` document, and `theme()` / `theme_dark()` /
   `theme_part(mode)` synthesise a theme from it. Brand colors become

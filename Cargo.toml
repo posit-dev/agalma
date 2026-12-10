@@ -19,7 +19,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 # Color types (`Color`, `ColorSpace`, `lerp_color`) and `LinetypeStep`,
 # re-exported from the style module so consumers name one crate.
-zygos = "0.5"
+zygos = "0.5.1"
 kurbo = "0.13"
 # The YAML theme loader / exporter: `extends` chains, the color /
 # length / margin micro-grammars, and canonical-order export.

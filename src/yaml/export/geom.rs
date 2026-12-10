@@ -56,6 +56,8 @@ pub(super) fn emit_geom(w: &mut Emitter, geom: &GeomTheme, base: &GeomTheme) {
         ("line", &geom.line, &base.line),
         ("segment", &geom.segment, &base.segment),
         ("bspline", &geom.bspline, &base.bspline),
+        ("s9", &geom.s9, &base.s9),
+        ("catmull_rom", &geom.catmull_rom, &base.catmull_rom),
     ] {
         if w.differs(&d, &b) {
             let opened = w.open_map(key);
@@ -65,11 +67,28 @@ pub(super) fn emit_geom(w: &mut Emitter, geom: &GeomTheme, base: &GeomTheme) {
     }
     for (key, d, b) in [
         ("polygon", &geom.polygon, &base.polygon),
+        (
+            "polygon_bspline",
+            &geom.polygon_bspline,
+            &base.polygon_bspline,
+        ),
+        ("polygon_s9", &geom.polygon_s9, &base.polygon_s9),
+        (
+            "polygon_catmull_rom",
+            &geom.polygon_catmull_rom,
+            &base.polygon_catmull_rom,
+        ),
         ("rect", &geom.rect, &base.rect),
         ("ellipse", &geom.ellipse, &base.ellipse),
         ("wedge", &geom.wedge, &base.wedge),
         ("ribbon", &geom.ribbon, &base.ribbon),
         ("ribbon_bspline", &geom.ribbon_bspline, &base.ribbon_bspline),
+        ("ribbon_s9", &geom.ribbon_s9, &base.ribbon_s9),
+        (
+            "ribbon_catmull_rom",
+            &geom.ribbon_catmull_rom,
+            &base.ribbon_catmull_rom,
+        ),
     ] {
         if w.differs(&d, &b) {
             let opened = w.open_map(key);

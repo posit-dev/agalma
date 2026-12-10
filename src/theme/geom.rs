@@ -85,6 +85,12 @@ pub struct GeomTheme {
     pub segment: LineDefaults,
     /// Defaults for `PolygonGeom` (fill + stroke).
     pub polygon: ShapeDefaults,
+    /// Defaults for `PolygonBSplineGeom` (fill + stroke).
+    pub polygon_bspline: ShapeDefaults,
+    /// Defaults for `PolygonS9Geom` (fill + stroke).
+    pub polygon_s9: ShapeDefaults,
+    /// Defaults for `PolygonCatmullRomGeom` (fill + stroke).
+    pub polygon_catmull_rom: ShapeDefaults,
     /// Defaults for `RectGeom` (fill + stroke).
     pub rect: ShapeDefaults,
     /// Defaults for `EllipseGeom` (fill + stroke).
@@ -93,11 +99,19 @@ pub struct GeomTheme {
     pub wedge: ShapeDefaults,
     /// Defaults for `BSplineGeom` (stroke-only).
     pub bspline: LineDefaults,
+    /// Defaults for `S9Geom` (stroke-only).
+    pub s9: LineDefaults,
+    /// Defaults for `CatmullRomGeom` (stroke-only).
+    pub catmull_rom: LineDefaults,
     /// Defaults for `RibbonGeom` (fill + stroke).
     pub ribbon: ShapeDefaults,
     /// Defaults for `RibbonBSplineGeom` (fill + stroke). Independent
     /// from `ribbon` so smoothed ribbons can carry their own style.
     pub ribbon_bspline: ShapeDefaults,
+    /// Defaults for `RibbonS9Geom` (fill + stroke).
+    pub ribbon_s9: ShapeDefaults,
+    /// Defaults for `RibbonCatmullRomGeom` (fill + stroke).
+    pub ribbon_catmull_rom: ShapeDefaults,
     /// Defaults for `TextGeom`.
     pub text: TextDefaults,
     /// Defaults for `TextFitGeom`.
@@ -143,12 +157,19 @@ impl GeomTheme {
             line: line.clone(),
             segment: line.clone(),
             polygon: shape.clone(),
+            polygon_bspline: shape.clone(),
+            polygon_s9: shape.clone(),
+            polygon_catmull_rom: shape.clone(),
             rect: shape.clone(),
             ellipse: shape.clone(),
             wedge: shape.clone(),
             bspline: line.clone(),
+            s9: line.clone(),
+            catmull_rom: line.clone(),
             ribbon: shape.clone(),
-            ribbon_bspline: shape,
+            ribbon_bspline: shape.clone(),
+            ribbon_s9: shape.clone(),
+            ribbon_catmull_rom: shape,
             text: TextDefaults {
                 size_pt: None,
                 weight: None,
@@ -212,12 +233,19 @@ impl Default for GeomTheme {
             line: LineDefaults::default(),
             segment: LineDefaults::default(),
             polygon: ShapeDefaults::default(),
+            polygon_bspline: ShapeDefaults::default(),
+            polygon_s9: ShapeDefaults::default(),
+            polygon_catmull_rom: ShapeDefaults::default(),
             rect: ShapeDefaults::default(),
             ellipse: ShapeDefaults::default(),
             wedge: ShapeDefaults::default(),
             bspline: LineDefaults::default(),
+            s9: LineDefaults::default(),
+            catmull_rom: LineDefaults::default(),
             ribbon: ShapeDefaults::default(),
             ribbon_bspline: ShapeDefaults::default(),
+            ribbon_s9: ShapeDefaults::default(),
+            ribbon_catmull_rom: ShapeDefaults::default(),
             text: TextDefaults::default(),
             text_fit: TextFitDefaults::default(),
             text_path: TextPathDefaults::default(),
@@ -339,7 +367,9 @@ pub struct TextDefaults {
     pub weight: Option<u16>,
     /// Default text fill colour when no `"fill"` channel is bound.
     /// `None` falls back to the palette's ink at draw time — the
-    /// same floor the legend's text key reads.
+    /// same floor the legend's text key reads. The default is an
+    /// ink/paper [`ThemeColor::Contrast`], which flips per row
+    /// against a data-driven `"bg_fill"`.
     pub fill: Option<ThemeColor>,
     /// `"anchor_x"` fallback (0 = left, 0.5 = center, 1 = right).
     /// `None` reads [`DEFAULT_GEOM_ANCHOR`].
@@ -382,15 +412,16 @@ pub struct TextDefaults {
 }
 
 impl Default for TextDefaults {
-    /// 12pt regular black text, centered, 1pt bg outline width. No
-    /// background rect by default (caller-bound only). `fill` is
-    /// `Some(Ink)` since text without a fill renders nothing; an
-    /// unset fill falls back to the palette's ink at draw time.
+    /// 12pt regular dark-on-light text, centered, 1pt bg outline
+    /// width. No background rect by default (caller-bound only).
+    /// `fill` is an ink/paper contrast so a data-driven `"bg_fill"`
+    /// flips the text per row to stay legible; text without a fill
+    /// renders nothing, so the fallback is never `None`.
     fn default() -> Self {
         Self {
             size_pt: Some(DEFAULT_TEXT_GEOM_SIZE_PT),
             weight: Some(DEFAULT_GEOM_FONT_WEIGHT),
-            fill: Some(ThemeColor::Ink),
+            fill: Some(ThemeColor::contrast(ThemeColor::Ink, ThemeColor::Paper)),
             anchor_x: Some(DEFAULT_GEOM_ANCHOR),
             anchor_y: Some(DEFAULT_GEOM_ANCHOR),
             bg_fill: None,
@@ -793,6 +824,12 @@ pub struct GeomThemePart {
     pub segment: Option<LineDefaultsPart>,
     /// Optional polygon-defaults override.
     pub polygon: Option<ShapeDefaultsPart>,
+    /// Optional polygon-bspline-defaults override.
+    pub polygon_bspline: Option<ShapeDefaultsPart>,
+    /// Optional polygon-s9-defaults override.
+    pub polygon_s9: Option<ShapeDefaultsPart>,
+    /// Optional polygon-catmull-rom-defaults override.
+    pub polygon_catmull_rom: Option<ShapeDefaultsPart>,
     /// Optional rect-defaults override.
     pub rect: Option<ShapeDefaultsPart>,
     /// Optional ellipse-defaults override.
@@ -801,10 +838,18 @@ pub struct GeomThemePart {
     pub wedge: Option<ShapeDefaultsPart>,
     /// Optional bspline-defaults override.
     pub bspline: Option<LineDefaultsPart>,
+    /// Optional s9-defaults override.
+    pub s9: Option<LineDefaultsPart>,
+    /// Optional catmull-rom-defaults override.
+    pub catmull_rom: Option<LineDefaultsPart>,
     /// Optional ribbon-defaults override.
     pub ribbon: Option<ShapeDefaultsPart>,
     /// Optional ribbon-bspline-defaults override.
     pub ribbon_bspline: Option<ShapeDefaultsPart>,
+    /// Optional ribbon-s9-defaults override.
+    pub ribbon_s9: Option<ShapeDefaultsPart>,
+    /// Optional ribbon-catmull-rom-defaults override.
+    pub ribbon_catmull_rom: Option<ShapeDefaultsPart>,
     /// Optional text-defaults override.
     pub text: Option<TextDefaultsPart>,
     /// Optional text-fit-defaults override.
@@ -948,12 +993,19 @@ impl GeomThemePart {
         sub!(line);
         sub!(segment);
         sub!(polygon);
+        sub!(polygon_bspline);
+        sub!(polygon_s9);
+        sub!(polygon_catmull_rom);
         sub!(rect);
         sub!(ellipse);
         sub!(wedge);
         sub!(bspline);
+        sub!(s9);
+        sub!(catmull_rom);
         sub!(ribbon);
         sub!(ribbon_bspline);
+        sub!(ribbon_s9);
+        sub!(ribbon_catmull_rom);
         sub!(text);
         sub!(text_fit);
         sub!(text_path);
@@ -968,12 +1020,22 @@ impl GeomThemePart {
             line: geom_sub_merge!(self.line, base.line),
             segment: geom_sub_merge!(self.segment, base.segment),
             polygon: geom_sub_merge!(self.polygon, base.polygon),
+            polygon_bspline: geom_sub_merge!(self.polygon_bspline, base.polygon_bspline),
+            polygon_s9: geom_sub_merge!(self.polygon_s9, base.polygon_s9),
+            polygon_catmull_rom: geom_sub_merge!(
+                self.polygon_catmull_rom,
+                base.polygon_catmull_rom
+            ),
             rect: geom_sub_merge!(self.rect, base.rect),
             ellipse: geom_sub_merge!(self.ellipse, base.ellipse),
             wedge: geom_sub_merge!(self.wedge, base.wedge),
             bspline: geom_sub_merge!(self.bspline, base.bspline),
+            s9: geom_sub_merge!(self.s9, base.s9),
+            catmull_rom: geom_sub_merge!(self.catmull_rom, base.catmull_rom),
             ribbon: geom_sub_merge!(self.ribbon, base.ribbon),
             ribbon_bspline: geom_sub_merge!(self.ribbon_bspline, base.ribbon_bspline),
+            ribbon_s9: geom_sub_merge!(self.ribbon_s9, base.ribbon_s9),
+            ribbon_catmull_rom: geom_sub_merge!(self.ribbon_catmull_rom, base.ribbon_catmull_rom),
             text: geom_sub_merge!(self.text, base.text),
             text_fit: geom_sub_merge!(self.text_fit, base.text_fit),
             text_path: geom_sub_merge!(self.text_path, base.text_path),

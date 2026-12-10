@@ -170,36 +170,50 @@ pub(crate) fn parse_geom(geom: &mut GeomThemePart, map: &mut Map, palette: &Pale
         }
         m.finish()?;
     }
-    for key in ["line", "segment", "bspline"] {
+    for key in ["line", "segment", "bspline", "s9", "catmull_rom"] {
         if let Some(v) = map.take(key)? {
             let path = format!("plot.geom.{key}");
             let mut m = Map::track(&path, v)?;
             let defaults = match key {
                 "line" => geom.line.get_or_insert_with(Default::default),
                 "segment" => geom.segment.get_or_insert_with(Default::default),
-                _ => geom.bspline.get_or_insert_with(Default::default),
+                "bspline" => geom.bspline.get_or_insert_with(Default::default),
+                "s9" => geom.s9.get_or_insert_with(Default::default),
+                _ => geom.catmull_rom.get_or_insert_with(Default::default),
             };
             parse_line_defaults(defaults, &mut m, palette, &path)?;
         }
     }
     for key in [
         "polygon",
+        "polygon_bspline",
+        "polygon_s9",
+        "polygon_catmull_rom",
         "rect",
         "ellipse",
         "wedge",
         "ribbon",
         "ribbon_bspline",
+        "ribbon_s9",
+        "ribbon_catmull_rom",
     ] {
         if let Some(v) = map.take(key)? {
             let path = format!("plot.geom.{key}");
             let mut m = Map::track(&path, v)?;
             let defaults = match key {
                 "polygon" => geom.polygon.get_or_insert_with(Default::default),
+                "polygon_bspline" => geom.polygon_bspline.get_or_insert_with(Default::default),
+                "polygon_s9" => geom.polygon_s9.get_or_insert_with(Default::default),
+                "polygon_catmull_rom" => geom
+                    .polygon_catmull_rom
+                    .get_or_insert_with(Default::default),
                 "rect" => geom.rect.get_or_insert_with(Default::default),
                 "ellipse" => geom.ellipse.get_or_insert_with(Default::default),
                 "wedge" => geom.wedge.get_or_insert_with(Default::default),
                 "ribbon" => geom.ribbon.get_or_insert_with(Default::default),
-                _ => geom.ribbon_bspline.get_or_insert_with(Default::default),
+                "ribbon_bspline" => geom.ribbon_bspline.get_or_insert_with(Default::default),
+                "ribbon_s9" => geom.ribbon_s9.get_or_insert_with(Default::default),
+                _ => geom.ribbon_catmull_rom.get_or_insert_with(Default::default),
             };
             parse_shape_defaults(defaults, &mut m, palette, &path)?;
         }
