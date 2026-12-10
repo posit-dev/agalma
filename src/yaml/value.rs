@@ -72,6 +72,22 @@ impl<'a> Map<'a> {
         }
     }
 
+    /// Take a tri-state optional field: `None` when `key` is absent
+    /// (leave the base), `Some(None)` for `key: null` (clear back to
+    /// unset), `Some(Some(_))` for a value `parse` reads at the key's
+    /// path.
+    pub(crate) fn take_opt<T>(
+        &mut self,
+        key: &str,
+        parse: impl FnOnce(&Value, &str) -> Result<T>,
+    ) -> Result<Option<Option<T>>> {
+        match self.take_resettable(key)? {
+            Taken::Absent => Ok(None),
+            Taken::Reset => Ok(Some(None)),
+            Taken::Value(v) => Ok(Some(Some(parse(v, &self.at(key))?))),
+        }
+    }
+
     /// Take `key` as a boolean.
     pub(crate) fn take_bool(&mut self, key: &str) -> Result<Option<bool>> {
         match self.take(key)? {

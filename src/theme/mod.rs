@@ -26,9 +26,8 @@ pub mod font;
 pub mod geom;
 pub mod legend;
 pub mod plot;
+pub mod root;
 pub mod table;
-#[allow(clippy::module_inception)]
-pub mod theme;
 /// The color walk every named-color validator needs: visits every
 /// [`ThemeColor`]-bearing slot in a theme. Public so a theme *format*
 /// in a consuming crate can validate named-color references post-merge.
@@ -37,11 +36,17 @@ pub mod walk;
 #[cfg(test)]
 mod tests;
 
-pub use crate::rich::{RichTextSheetBase, RichTextSheetPart};
-pub use crate::style::{
-    pt, rel, Length, LengthAnchor, LengthAnchors, Margin, MarginPart, Palette, PalettePart,
-    ThemeColor,
+pub use crate::font::{
+    FontFamilyEntry, FontFeature, FontStyle, FontVariation, FontWeight, FontWidth,
+    GenericFamilyKind,
 };
+pub use crate::length::{
+    pt, rel, Length, LengthAnchor, LengthAnchors, Margin, MarginPart, DEFAULT_LINEWIDTH_PT,
+    DEFAULT_TEXT_LINEHEIGHT, DEFAULT_TEXT_SIZE_PT,
+};
+pub use crate::palette::{Palette, PalettePart, ThemeColor};
+pub use crate::rich::{RichTextSheetBase, RichTextSheetPart};
+pub use crate::style::{HAlign, VAlign};
 pub use axis::{
     axis_concrete_defaults, AxisTheme, AxisThemePart, PerAxis, PerAxisPart, ResolvedAxis,
     TitleLocation, DEFAULT_AXIS_TITLE_SIZE_PT, DEFAULT_MINOR_TICK_LENGTH_PT, DEFAULT_TICK_GAP_PT,
@@ -50,13 +55,10 @@ pub use axis::{
 pub use cascade::{Alternating, PerChannel, Sided};
 pub use element::{
     line_concrete_defaults, rect_concrete_defaults, text_concrete_defaults, AlignTo, Element,
-    HAlign, LineElement, LineElementClear, LineElementPart, LineStyle, RectElement,
-    RectElementClear, RectElementPart, Rotation, Substrokes, TextElement, TextElementClear,
-    TextElementPart, VAlign, DEFAULT_LINEWIDTH_PT, DEFAULT_TEXT_LINEHEIGHT, DEFAULT_TEXT_SIZE_PT,
+    LineElement, LineElementClear, LineElementPart, LineStyle, RectElement, RectElementClear,
+    RectElementPart, Rotation, Substrokes, TextElement, TextElementClear, TextElementPart,
 };
-pub use font::{
-    FontFamily, FontFeature, FontSpec, FontStyle, FontVariation, FontWeight, FontWidth,
-};
+pub use font::FontSpec;
 pub use geom::{
     GeomTheme, GeomThemePart, ImageDefaults, ImageDefaultsPart, ImageFit, LineDefaults,
     LineDefaultsPart, PointDefaults, PointDefaultsPart, ShapeDefaults, ShapeDefaultsPart,
@@ -70,10 +72,10 @@ pub use legend::{
     DEFAULT_BAR_LENGTH, DEFAULT_BAR_WIDTH, DEFAULT_KEY_SIZE,
 };
 pub use plot::{PlotTheme, PlotThemePart, DEFAULT_LEGEND_GAP_PT, DEFAULT_LEGEND_SPACING_PT};
+pub use root::{Theme, ThemePart};
 pub use table::{
     FrameSide, InteriorOrientation, RegionRules, RegionRulesPart, ResolvedRule, ResolvedTableCells,
     RulePosition, RuleRegion, TableCellKind, TableCellTheme, TableCellThemePart, TableHeading,
     TableHeadingPart, TableRules, TableRulesPart, TableTheme, TableThemePart,
 };
-pub use theme::{SharedTheme, Theme, ThemePart};
 pub use zygos::Locale;

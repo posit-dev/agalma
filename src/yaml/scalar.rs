@@ -8,11 +8,14 @@ use std::sync::Arc;
 use serde_yaml::Value;
 
 use super::error::{Result, ThemeYamlError};
-use super::value::{self, as_bool, as_f64, as_str, Map, Taken};
+use super::value::{self, as_f64, as_str, Map, Taken};
+use super::words;
+use crate::css::css_color;
+use crate::font::{FontFamilyEntry, GenericFamilyKind};
 use crate::style::LinetypeStep;
 use crate::theme::{
-    FontFamily, FontSpec, FontStyle, FontWeight, FontWidth, HAlign, Length, LengthAnchor,
-    LineStyle, MarginPart, Palette, Rotation, ThemeColor, TitleLocation, VAlign,
+    FontSpec, FontStyle, FontWeight, FontWidth, HAlign, Length, LengthAnchor, LineStyle,
+    MarginPart, Palette, Rotation, ThemeColor, TitleLocation, VAlign,
 };
 use kurbo::{Cap, Join};
 
@@ -261,16 +264,11 @@ impl<'a> ExprParser<'a> {
             }
             let name = std::str::from_utf8(&self.s[start..self.i])
                 .map_err(|_| self.err("invalid anchor"))?;
-            let anchor = match name {
-                "text.size" => LengthAnchor::TextSize,
-                "text.lineheight" => LengthAnchor::TextLineheight,
-                "line.width" => LengthAnchor::LineWidth,
-                _ => {
-                    return Err(self.err(format!(
+            let anchor = words::lookup(words::ANCHOR_WORDS, name).ok_or_else(|| {
+                self.err(format!(
                     "unknown anchor `{name}` (expected text.size, text.lineheight or line.width)"
-                )))
-                }
-            };
+                ))
+            })?;
             return Ok(Term {
                 v: 1.0,
                 unit: Unit::Pt,
@@ -571,13 +569,21 @@ impl<'a> ColorParser<'a> {
                     self.err("`none` is only valid on fields that accept an explicit no-color")
                 )
             }
+            // Slot- and margin-level keywords, not colors — reaching
+            // the color grammar means they were written where a color
+            // was expected (e.g. `color: [red, inherit]`).
+            "blank" | "inherit" => {
+                return Err(self.err(format!(
+                    "`{name}` is a structural keyword, not a color name"
+                )))
+            }
             _ => {}
         }
         if self.palette.named.contains_key(name) {
             return Ok(ThemeColor::named(name));
         }
         // A CSS keyword is concrete.
-        if let Some([r, g, b]) = crate::rich::css_color(name) {
+        if let Some([r, g, b]) = css_color(name) {
             return Ok(ThemeColor::Fixed(zygos::color::Color::from_rgba8(
                 r, g, b, 255,
             )));
@@ -646,6 +652,11 @@ impl<'a> ColorParser<'a> {
             "named" => {
                 let inner = self.ident()?;
                 close(self)?;
+                if matches!(inner, "blank" | "inherit" | "none") {
+                    return Err(self.err(format!(
+                        "`{inner}` is a structural keyword, not a color name"
+                    )));
+                }
                 Ok(ThemeColor::named(inner))
             }
             "mix" => {
@@ -664,15 +675,11 @@ impl<'a> ColorParser<'a> {
                 self.skip_ws();
                 let space = if self.eat(b',') {
                     let space = self.ident()?;
-                    match space {
-                        "srgb" => zygos::color::ColorSpace::Srgb,
-                        "oklab" => zygos::color::ColorSpace::Oklab,
-                        _ => {
-                            return Err(self.err(format!(
-                                "unknown color space `{space}` (expected srgb or oklab)"
-                            )))
-                        }
-                    }
+                    words::lookup(words::COLOR_SPACE_WORDS, space).ok_or_else(|| {
+                        self.err(format!(
+                            "unknown color space `{space}` (expected srgb or oklab)"
+                        ))
+                    })?
                 } else {
                     zygos::color::ColorSpace::Srgb
                 };
@@ -736,7 +743,7 @@ pub(crate) fn parse_color_or_none(
 /// palette-relative. Hex or a CSS keyword.
 pub(crate) fn parse_concrete_color(value: &Value, path: &str) -> Result<zygos::color::Color> {
     let s = as_str(value, path)?;
-    if let Some([r, g, b]) = crate::rich::css_color(s) {
+    if let Some([r, g, b]) = css_color(s) {
         return Ok(zygos::color::Color::from_rgba8(r, g, b, 255));
     }
     // Reuse the full parser with an empty palette: anything that
@@ -774,8 +781,10 @@ fn side<T>(
 }
 
 /// CSS margin shorthand into `[top, right, bottom, left]` sparse
-/// slots: a scalar (all sides), a 1–4 entry sequence, or a map with
-/// `top` / `right` / `bottom` / `left` and an `any` default.
+/// slots: a scalar (all sides), a 1–4 entry sequence (see
+/// [`expand_sides`]), or a map with `top` / `right` / `bottom` /
+/// `left` and an `any` default. Any side may be `inherit`, leaving it
+/// unset.
 fn parse_sides<T: Copy>(
     value: &Value,
     path: &str,
@@ -825,35 +834,49 @@ fn parse_sides<T: Copy>(
             }
             Ok(out)
         }
-        Value::Sequence(seq) => {
-            if seq.is_empty() || seq.len() > 4 {
-                return Err(ThemeYamlError::at(
-                    path,
-                    "a margin shorthand takes 1 to 4 entries",
-                ));
-            }
-            let mut entries = Vec::with_capacity(seq.len());
-            for (i, v) in seq.iter().enumerate() {
-                entries.push(side(v, &format!("{path}[{i}]"), &one)?);
-            }
-            let [t, r, b, l] = match entries.as_slice() {
-                [a] => [*a, *a, *a, *a],
-                [v, h] => [*v, *h, *v, *h],
-                [t, h, b] => [*t, *h, *b, *h],
-                [t, r, b, l] => [*t, *r, *b, *l],
-                _ => unreachable!(),
-            };
-            Ok([t, r, b, l])
-        }
         Value::Null => Err(ThemeYamlError::at(
             path,
             "null is not meaningful here — omit the key instead",
         )),
-        scalar => {
-            let v = side(scalar, path, &one)?;
-            Ok([v, v, v, v])
-        }
+        list => expand_sides(list, path, "a margin shorthand", |v, p| side(v, p, &one)),
     }
+}
+
+/// The CSS 1–4 value side expansion into `[top, right, bottom, left]`:
+/// a scalar or one entry sets all four sides, two are vertical /
+/// horizontal, three are top / horizontal / bottom, four go clockwise
+/// from the top. `what` names the shorthand in the entry-count error.
+/// Margins and the per-side border fields of a `RectElement` share
+/// this grammar.
+pub(crate) fn expand_sides<T: Clone>(
+    value: &Value,
+    path: &str,
+    what: &str,
+    one: impl Fn(&Value, &str) -> Result<T>,
+) -> Result<[T; 4]> {
+    let entries = match value {
+        Value::Sequence(seq) => {
+            if seq.is_empty() || seq.len() > 4 {
+                return Err(ThemeYamlError::at(
+                    path,
+                    format!("{what} takes 1 to 4 entries"),
+                ));
+            }
+            let mut entries = Vec::with_capacity(seq.len());
+            for (i, v) in seq.iter().enumerate() {
+                entries.push(one(v, &format!("{path}[{i}]"))?);
+            }
+            entries
+        }
+        scalar => vec![one(scalar, path)?],
+    };
+    let order: [usize; 4] = match entries.len() {
+        1 => [0, 0, 0, 0],
+        2 => [0, 1, 0, 1],
+        3 => [0, 1, 2, 1],
+        _ => [0, 1, 2, 3],
+    };
+    Ok(order.map(|i| entries[i].clone()))
 }
 
 /// A sparse margin from a YAML scalar / sequence / map.
@@ -891,18 +914,8 @@ pub(crate) fn parse_weight(value: &Value, path: &str) -> Result<u16> {
             }
             Ok(w as u16)
         }
-        Value::String(s) => match s.as_str() {
-            "thin" | "hairline" => Ok(100),
-            "extra_light" | "extra-light" | "ultra_light" | "ultra-light" => Ok(200),
-            "light" => Ok(300),
-            "regular" | "normal" => Ok(400),
-            "medium" => Ok(500),
-            "semibold" | "semi_bold" | "semi-bold" | "demi_bold" | "demi-bold" => Ok(600),
-            "bold" => Ok(700),
-            "extra_bold" | "extra-bold" | "ultra_bold" | "ultra-bold" => Ok(800),
-            "black" | "heavy" => Ok(900),
-            _ => Err(ThemeYamlError::at(path, format!("unknown weight `{s}`"))),
-        },
+        Value::String(s) => words::lookup(words::FONT_WEIGHT_WORDS, s)
+            .ok_or_else(|| ThemeYamlError::at(path, format!("unknown weight `{s}`"))),
         _ => Err(ThemeYamlError::at(path, "expected a font weight")),
     }
 }
@@ -912,18 +925,7 @@ fn parse_font_width(value: &Value, path: &str) -> Result<FontWidth> {
     match value {
         Value::Number(_) => {
             let pct = as_f64(value, path)?;
-            let by_pct = [
-                (50.0, FontWidth::UltraCondensed),
-                (62.5, FontWidth::ExtraCondensed),
-                (75.0, FontWidth::Condensed),
-                (87.5, FontWidth::SemiCondensed),
-                (100.0, FontWidth::Normal),
-                (112.5, FontWidth::SemiExpanded),
-                (125.0, FontWidth::Expanded),
-                (150.0, FontWidth::ExtraExpanded),
-                (200.0, FontWidth::UltraExpanded),
-            ];
-            by_pct
+            words::FONT_WIDTH_PERCENTAGES
                 .iter()
                 .find(|(p, _)| *p == pct)
                 .map(|(_, w)| *w)
@@ -935,78 +937,36 @@ fn parse_font_width(value: &Value, path: &str) -> Result<FontWidth> {
                     )
                 })
         }
-        Value::String(s) => match s.as_str() {
-            "ultra_condensed" | "ultra-condensed" => Ok(FontWidth::UltraCondensed),
-            "extra_condensed" | "extra-condensed" => Ok(FontWidth::ExtraCondensed),
-            "condensed" => Ok(FontWidth::Condensed),
-            "semi_condensed" | "semi-condensed" => Ok(FontWidth::SemiCondensed),
-            "normal" => Ok(FontWidth::Normal),
-            "semi_expanded" | "semi-expanded" => Ok(FontWidth::SemiExpanded),
-            "expanded" => Ok(FontWidth::Expanded),
-            "extra_expanded" | "extra-expanded" => Ok(FontWidth::ExtraExpanded),
-            "ultra_expanded" | "ultra-expanded" => Ok(FontWidth::UltraExpanded),
-            _ => Err(ThemeYamlError::at(path, format!("unknown width `{s}`"))),
-        },
+        Value::String(s) => words::lookup(words::FONT_WIDTH_WORDS, s)
+            .ok_or_else(|| ThemeYamlError::at(path, format!("unknown width `{s}`"))),
         _ => Err(ThemeYamlError::at(path, "expected a font width")),
     }
 }
 
+/// The generic category a family keyword names, if it is one.
+fn generic_family(name: &str) -> Option<GenericFamilyKind> {
+    words::lookup(words::GENERIC_FAMILY_WORDS, &name.to_ascii_lowercase())
+}
+
 /// A family list entry: a generic keyword or a named family.
-fn family_entry(name: &str) -> Option<FontFamily> {
-    match name.to_ascii_lowercase().as_str() {
-        "serif" => Some(FontFamily::Serif),
-        "sans-serif" | "sans" => Some(FontFamily::SansSerif),
-        "monospace" | "mono" => Some(FontFamily::Mono),
-        "cursive" => Some(FontFamily::Cursive),
-        "fantasy" => Some(FontFamily::Fantasy),
-        "system-ui" | "system_ui" => Some(FontFamily::SystemUi),
-        _ => None,
+fn family_entry(name: &str) -> FontFamilyEntry {
+    match generic_family(name) {
+        Some(kind) => FontFamilyEntry::Generic(kind),
+        None => FontFamilyEntry::Named(name.to_string()),
     }
 }
 
-/// A `FontFamily` from a comma-separated string or a list of strings.
-fn parse_family(value: &Value, path: &str) -> Result<FontFamily> {
-    let names: Vec<String> = match value {
-        Value::String(s) => s.split(',').map(|p| p.trim().to_string()).collect(),
-        Value::Sequence(seq) => {
-            let mut out = Vec::with_capacity(seq.len());
-            for (i, v) in seq.iter().enumerate() {
-                out.push(as_str(v, &format!("{path}[{i}]"))?.to_string());
-            }
-            out
-        }
-        _ => return Err(ThemeYamlError::at(path, "expected a font family")),
-    };
-    if names.len() == 1 {
-        if let Some(generic) = family_entry(&names[0]) {
-            return Ok(generic);
-        }
-    }
-    if names.iter().all(|n| family_entry(n).is_none()) {
-        return Ok(FontFamily::Named(names));
-    }
-    // A chain mixing named families and generic categories.
-    let entries = names
-        .iter()
-        .map(|n| match family_entry(n) {
-            Some(generic) => crate::style::FontFamilyEntry::Generic(generic_kind(generic)),
-            None => crate::style::FontFamilyEntry::Named(n.clone()),
-        })
-        .collect();
-    Ok(FontFamily::Chain(entries))
-}
-
-/// The [`GenericFamilyKind`] matching a generic [`FontFamily`] variant.
-fn generic_kind(generic: FontFamily) -> crate::style::GenericFamilyKind {
-    use crate::style::GenericFamilyKind;
-    match generic {
-        FontFamily::Serif => GenericFamilyKind::Serif,
-        FontFamily::SansSerif => GenericFamilyKind::SansSerif,
-        FontFamily::Mono => GenericFamilyKind::Mono,
-        FontFamily::Cursive => GenericFamilyKind::Cursive,
-        FontFamily::Fantasy => GenericFamilyKind::Fantasy,
-        FontFamily::SystemUi => GenericFamilyKind::SystemUi,
-        _ => unreachable!("family_entry only yields generic variants"),
+/// A family fallback chain from a comma-separated string or a list of
+/// strings.
+fn parse_family(value: &Value, path: &str) -> Result<Vec<FontFamilyEntry>> {
+    match value {
+        Value::String(s) => Ok(s.split(',').map(|p| family_entry(p.trim())).collect()),
+        Value::Sequence(seq) => seq
+            .iter()
+            .enumerate()
+            .map(|(i, v)| Ok(family_entry(as_str(v, &format!("{path}[{i}]"))?)))
+            .collect(),
+        _ => Err(ThemeYamlError::at(path, "expected a font family")),
     }
 }
 
@@ -1082,7 +1042,7 @@ pub(crate) fn parse_font_spec(map: &mut Map, path: &str) -> Result<(FontSpec, Ve
                     ))
                 }
             };
-            features.push(crate::theme::FontFeature::new(tag4(name, &p)?, value));
+            features.push(crate::font::FontFeature::new(tag4(name, &p)?, value));
         }
         spec.features = features;
     }
@@ -1097,7 +1057,7 @@ pub(crate) fn parse_font_spec(map: &mut Map, path: &str) -> Result<(FontSpec, Ve
                 .as_str()
                 .ok_or_else(|| ThemeYamlError::at(&p, "non-string variation tag"))?;
             let value = as_f64(vv, &format!("{p}.{name}"))? as f32;
-            variations.push(crate::theme::FontVariation::new(tag4(name, &p)?, value));
+            variations.push(crate::font::FontVariation::new(tag4(name, &p)?, value));
         }
         spec.variations = variations;
     }
@@ -1108,12 +1068,11 @@ pub(crate) fn parse_font_spec(map: &mut Map, path: &str) -> Result<(FontSpec, Ve
 /// A `FontStyle`: a name, or `{ oblique: <degrees> }`.
 fn parse_font_style(value: &Value, path: &str) -> Result<FontStyle> {
     match value {
-        Value::String(s) => match s.as_str() {
-            "normal" => Ok(FontStyle::Normal),
-            "italic" => Ok(FontStyle::Italic),
-            "oblique" => Ok(FontStyle::Oblique(14.0)),
-            _ => Err(ThemeYamlError::at(path, format!("unknown style `{s}`"))),
-        },
+        Value::String(s) if s == "oblique" => {
+            Ok(FontStyle::Oblique(words::OBLIQUE_DEFAULT_DEGREES))
+        }
+        Value::String(s) => words::lookup(words::FONT_STYLE_WORDS, s)
+            .ok_or_else(|| ThemeYamlError::at(path, format!("unknown style `{s}`"))),
         Value::Mapping(_) => {
             let mut m = Map::track(path, value)?;
             let angle = m
@@ -1135,12 +1094,9 @@ fn parse_font_style(value: &Value, path: &str) -> Result<FontStyle> {
 /// `{ marker: name }` step maps.
 pub(crate) fn parse_linetype(value: &Value, path: &str) -> Result<Arc<[LinetypeStep]>> {
     match value {
-        Value::String(s) => match s.as_str() {
-            "solid" => Ok(crate::style::solid()),
-            "dashed" => Ok(crate::style::dashed()),
-            "dotted" => Ok(crate::style::dotted()),
-            "dashdot" => Ok(crate::style::dashdot()),
-            _ => Err(ThemeYamlError::at(
+        Value::String(s) => match words::lookup(words::LINETYPE_WORDS, s) {
+            Some(build) => Ok(build()),
+            None => Err(ThemeYamlError::at(
                 path,
                 format!(
                     "unknown linetype `{s}` (expected solid, dashed, dotted, dashdot, or a step list)"
@@ -1191,51 +1147,37 @@ pub(crate) fn parse_linetype(value: &Value, path: &str) -> Result<Arc<[LinetypeS
 
 // ─── Small enums ───────────────────────────────────────────────────
 
-/// `value` as one of `choices`, or an error naming them.
-fn one_of<T>(value: &Value, path: &str, choices: &[(&str, T)]) -> Result<T>
-where
-    T: Copy,
-{
+/// `value` as one of the words in `table`, or an error naming them.
+fn one_of<T: Copy>(value: &Value, path: &str, table: &[(&str, T)]) -> Result<T> {
     let s = as_str(value, path)?;
-    choices
-        .iter()
-        .find(|(name, _)| *name == s)
-        .map(|(_, v)| *v)
-        .ok_or_else(|| {
-            let names: Vec<&str> = choices.iter().map(|(n, _)| *n).collect();
-            ThemeYamlError::at(
-                path,
-                format!("unknown value `{s}` (expected {})", names.join(", ")),
-            )
-        })
+    words::lookup(table, s).ok_or_else(|| {
+        ThemeYamlError::at(
+            path,
+            format!("unknown value `{s}` (expected {})", words::expected(table)),
+        )
+    })
+}
+
+/// `value` as one of the words in `table`, with a caller-worded error
+/// for an unknown word.
+pub(crate) fn word_in<T: Copy>(
+    value: &Value,
+    path: &str,
+    table: &[(&str, T)],
+    unknown: impl FnOnce(&str) -> String,
+) -> Result<T> {
+    let s = as_str(value, path)?;
+    words::lookup(table, s).ok_or_else(|| ThemeYamlError::at(path, unknown(s)))
 }
 
 /// `start | center | end | justify`.
 pub(crate) fn parse_halign(value: &Value, path: &str) -> Result<HAlign> {
-    one_of(
-        value,
-        path,
-        &[
-            ("start", HAlign::Start),
-            ("center", HAlign::Center),
-            ("end", HAlign::End),
-            ("justify", HAlign::Justify),
-        ],
-    )
+    one_of(value, path, words::HALIGN_WORDS)
 }
 
 /// `top | middle | baseline | bottom`.
 pub(crate) fn parse_valign(value: &Value, path: &str) -> Result<VAlign> {
-    one_of(
-        value,
-        path,
-        &[
-            ("top", VAlign::Top),
-            ("middle", VAlign::Middle),
-            ("baseline", VAlign::Baseline),
-            ("bottom", VAlign::Bottom),
-        ],
-    )
+    one_of(value, path, words::VALIGN_WORDS)
 }
 
 /// An angle in degrees: a bare number (degrees), or a string with a
@@ -1271,99 +1213,46 @@ pub(crate) fn parse_angle_degrees(value: &Value, path: &str) -> Result<f64> {
 
 /// `along | across` or an angle (see [`parse_angle_degrees`]).
 pub(crate) fn parse_rotation(value: &Value, path: &str) -> Result<Rotation> {
-    match value {
-        Value::String(s) if s == "along" => Ok(Rotation::Along),
-        Value::String(s) if s == "across" => Ok(Rotation::Across),
-        _ => Ok(Rotation::Degrees(parse_angle_degrees(value, path)? as f32)),
+    if let Some(rotation) = value
+        .as_str()
+        .and_then(|s| words::lookup(words::ROTATION_WORDS, s))
+    {
+        return Ok(rotation);
     }
+    Ok(Rotation::Degrees(parse_angle_degrees(value, path)? as f32))
 }
 
 /// `butt | round | square`.
 pub(crate) fn parse_cap(value: &Value, path: &str) -> Result<Cap> {
-    one_of(
-        value,
-        path,
-        &[
-            ("butt", Cap::Butt),
-            ("round", Cap::Round),
-            ("square", Cap::Square),
-        ],
-    )
+    one_of(value, path, words::CAP_WORDS)
 }
 
 /// `miter | round | bevel`.
 pub(crate) fn parse_join(value: &Value, path: &str) -> Result<Join> {
-    one_of(
-        value,
-        path,
-        &[
-            ("miter", Join::Miter),
-            ("round", Join::Round),
-            ("bevel", Join::Bevel),
-        ],
-    )
+    one_of(value, path, words::JOIN_WORDS)
 }
 
 /// `single | double`.
 pub(crate) fn parse_line_style(value: &Value, path: &str) -> Result<LineStyle> {
-    one_of(
-        value,
-        path,
-        &[("single", LineStyle::Single), ("double", LineStyle::Double)],
-    )
+    one_of(value, path, words::LINE_STYLE_WORDS)
 }
 
 /// `outside | inside`.
 pub(crate) fn parse_title_location(value: &Value, path: &str) -> Result<TitleLocation> {
-    one_of(
-        value,
-        path,
-        &[
-            ("outside", TitleLocation::Outside),
-            ("inside", TitleLocation::Inside),
-        ],
-    )
+    one_of(value, path, words::TITLE_LOCATION_WORDS)
 }
 
-/// `auto | horizontal | vertical`.
 /// `panel | edge`.
 pub(crate) fn parse_align_to(value: &Value, path: &str) -> Result<crate::theme::AlignTo> {
-    one_of(
-        value,
-        path,
-        &[
-            ("panel", crate::theme::AlignTo::Panel),
-            ("edge", crate::theme::AlignTo::Edge),
-        ],
-    )
+    one_of(value, path, words::ALIGN_TO_WORDS)
 }
 
 /// `stretch | cover | contain`.
 pub(crate) fn parse_fit(value: &Value, path: &str) -> Result<crate::theme::ImageFit> {
-    one_of(
-        value,
-        path,
-        &[
-            ("stretch", crate::theme::ImageFit::Stretch),
-            ("cover", crate::theme::ImageFit::Cover),
-            ("contain", crate::theme::ImageFit::Contain),
-        ],
-    )
+    one_of(value, path, words::IMAGE_FIT_WORDS)
 }
 
 /// `nearest | bilinear`.
 pub(crate) fn parse_sampling(value: &Value, path: &str) -> Result<crate::style::Sampling> {
-    one_of(
-        value,
-        path,
-        &[
-            ("nearest", crate::style::Sampling::Nearest),
-            ("bilinear", crate::style::Sampling::Bilinear),
-        ],
-    )
-}
-
-/// A boolean scalar.
-pub(crate) fn parse_bool(value: &Value, path: &str) -> Result<bool> {
-    as_bool(value, path)
+    one_of(value, path, words::SAMPLING_WORDS)
 }

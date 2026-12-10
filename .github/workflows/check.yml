@@ -56,6 +56,10 @@ jobs:
       - name: cargo test --all-features
         run: cargo test --all-features
 
+      # Broken intra-doc links are warnings by default; fail on them.
+      - name: cargo doc
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+
   # The declared `rust-version`. The stable jobs above would not catch a
   # newer language or std feature creeping in.
   msrv:

@@ -2,12 +2,15 @@
 //! flavoured text layer resolves selectors through, plus the length
 //! specs those deltas are expressed in.
 //!
-//! Only the *styling* half of rich text lives here — plain data, no
-//! shaping. Parsing, reducing, shaping and drawing a rich run belong
-//! to the consuming crate's text layer, which reads these types.
+//! These types are plain data with no shaping or drawing. Parsing,
+//! reducing, shaping and drawing a rich run belong to the consuming
+//! text layer, which reads them. The default sheet follows the classic
+//! markdown style-sheet tradition.
 
 pub mod length;
+pub mod sheet;
 pub mod style;
 
 pub use length::*;
+pub use sheet::*;
 pub use style::*;

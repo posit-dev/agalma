@@ -1,4 +1,4 @@
-//! Marquee's four-way length model for rich text.
+//! The four-way length model (pt / relative / em / rem) for rich text.
 //!
 //! Every measurement in a [`StyleDelta`](super::style::StyleDelta) is a
 //! [`LengthSpec`], and the variant says what it measures against:
@@ -23,9 +23,9 @@
 //! `Relative`-to-nothing reading is "multiple of the font size", which
 //! is a different default from the other fields.
 
-use crate::style::Length;
+use crate::length::{Length, Margin};
 
-/// A length in marquee's four-way model. See the module docs for what
+/// A length in the four-way length model (pt / relative / em / rem). See the module docs for what
 /// each variant measures against.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum LengthSpec {
@@ -108,48 +108,12 @@ pub const fn rem(m: f64) -> LengthSpec {
     LengthSpec::Rem(m)
 }
 
-/// Four-sided spacing, each side an independent [`LengthSpec`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RichMargin {
-    /// Top edge.
-    pub top: LengthSpec,
-    /// Right edge — a logical end side on block-level spacing, swapped
-    /// to the physical left under Rtl.
-    pub right: LengthSpec,
-    /// Bottom edge.
-    pub bottom: LengthSpec,
-    /// Left edge — a logical start side on block-level spacing.
-    pub left: LengthSpec,
-}
+/// Four-sided spacing, each side an independent [`LengthSpec`]. On
+/// block-level spacing `left` / `right` are logical start / end sides,
+/// swapped to the physical sides under Rtl.
+pub type RichMargin = Margin<LengthSpec>;
 
-impl RichMargin {
-    /// All four sides the same.
-    #[inline]
-    pub const fn all(v: LengthSpec) -> Self {
-        Self {
-            top: v,
-            right: v,
-            bottom: v,
-            left: v,
-        }
-    }
-
-    /// Explicit per-side values, in `top, right, bottom, left` order.
-    #[inline]
-    pub const fn new(
-        top: LengthSpec,
-        right: LengthSpec,
-        bottom: LengthSpec,
-        left: LengthSpec,
-    ) -> Self {
-        Self {
-            top,
-            right,
-            bottom,
-            left,
-        }
-    }
-
+impl Margin<LengthSpec> {
     /// Resolve every side to points against the parent's already-
     /// resolved four sides.
     #[inline]
@@ -161,15 +125,12 @@ impl RichMargin {
             self.left.resolve(parent[3], own_size_pt, base_size_pt),
         ]
     }
-
-    /// Zero on every side.
-    pub const ZERO: RichMargin = RichMargin::all(LengthSpec::Pt(0.0));
 }
 
-impl Default for RichMargin {
+impl Default for Margin<LengthSpec> {
     /// Zero on every side.
     fn default() -> Self {
-        Self::ZERO
+        Self::all(LengthSpec::Pt(0.0))
     }
 }
 
@@ -315,7 +276,7 @@ impl StyleField {
 /// Set of [`StyleField`]s, held as a bitset.
 ///
 /// A field in the set inherits from its **grandparent** instead of its
-/// parent — marquee's `skip_inherit`, which is how `sup` inside `sup`
+/// parent (skip-inheritance), which is how `sup` inside `sup`
 /// stops shrinking without number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FieldSet(u32);

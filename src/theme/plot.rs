@@ -1,12 +1,12 @@
-//! [`PlotTheme`] — the plot-specific half of [`Theme`](super::theme::Theme).
+//! [`PlotTheme`] — the plot-specific half of [`Theme`](super::root::Theme).
 //!
 //! Everything here describes chrome only a `Plot` has: the panel and
 //! its grid, axes, legends and facet strips, plus per-geom default
 //! styles. General slots shared by plots and tables (palette, root
 //! elements, titles, background, margin, padding) live on
-//! [`Theme`](super::theme::Theme) itself. `PlotThemePart` is the
+//! [`Theme`](super::root::Theme) itself. `PlotThemePart` is the
 //! sparse mirror used for per-plot overrides through
-//! [`ThemePart`](super::theme::ThemePart).
+//! [`ThemePart`](super::root::ThemePart).
 
 use std::collections::HashMap;
 
@@ -15,8 +15,8 @@ use super::cascade::{PerChannel, Sided};
 use super::element::{Element, LineElement, RectElement, TextElement};
 use super::geom::GeomTheme;
 use super::legend::LegendTheme;
-use crate::style::ThemeColor;
-use crate::style::{Length, Margin, MarginPart};
+use crate::length::{Length, Margin, MarginPart};
+use crate::palette::ThemeColor;
 
 /// Default gap between stacked legends on the same plot side, pt.
 /// Shared by [`PlotTheme::default`] (which wraps it in `Length::Abs`)
@@ -147,7 +147,7 @@ impl Default for PlotTheme {
                 angle: Some(Rotation::Along),
                 ..TextElement::default()
             }),
-            strip_padding: Margin::all(Length::Abs(super::theme::HALF_LINE_PT)),
+            strip_padding: Margin::all(Length::Abs(super::root::HALF_LINE_PT)),
 
             geom: GeomTheme::default(),
         }
@@ -157,7 +157,7 @@ impl Default for PlotTheme {
 impl PlotTheme {
     /// The null plot theme: every slot `Inherit`, every container
     /// empty, spacing zeroed, geom and legend defaults null. The plot
-    /// half of [`Theme::null`](super::theme::Theme::null).
+    /// half of [`Theme::null`](super::root::Theme::null).
     pub fn null() -> Self {
         PlotTheme {
             panel_background: Element::Inherit,
@@ -187,7 +187,7 @@ impl PlotTheme {
 }
 
 /// Sparse mirror of [`PlotTheme`] — every field is optional. Applied
-/// through [`ThemePart`](super::theme::ThemePart) for per-`Plot`
+/// through [`ThemePart`](super::root::ThemePart) for per-`Plot`
 /// overrides merged on top of the composition's theme at render time,
 /// slot-by-slot and field-by-field: a part that blanks one grid
 /// channel leaves every other grid slot alone.
@@ -320,15 +320,24 @@ impl PlotThemePart {
                 &base.panel_background,
             ),
             panel_border: super::element::compose_opt_slot(&self.panel_border, &base.panel_border),
-            panel_grid_major: merge_container(&self.panel_grid_major, &base.panel_grid_major),
-            panel_grid_minor: merge_container(&self.panel_grid_minor, &base.panel_grid_minor),
+            panel_grid_major: super::element::merge_part(
+                &self.panel_grid_major,
+                &base.panel_grid_major,
+            ),
+            panel_grid_minor: super::element::merge_part(
+                &self.panel_grid_minor,
+                &base.panel_grid_minor,
+            ),
             axis: super::element::merge_part(&self.axis, &base.axis),
             legend: super::element::merge_part(&self.legend, &base.legend),
             legend_variants,
             legend_spacing: self.legend_spacing.or(base.legend_spacing),
             legend_gap: self.legend_gap.or(base.legend_gap),
-            strip_background: merge_container(&self.strip_background, &base.strip_background),
-            strip_text: merge_container(&self.strip_text, &base.strip_text),
+            strip_background: super::element::merge_part(
+                &self.strip_background,
+                &base.strip_background,
+            ),
+            strip_text: super::element::merge_part(&self.strip_text, &base.strip_text),
             strip_padding: super::element::merge_margin_part(
                 &self.strip_padding,
                 &base.strip_padding,
@@ -338,42 +347,7 @@ impl PlotThemePart {
     }
 }
 
-/// Compose two optional part containers, `own` over `base`, slot by
-/// slot.
-fn merge_container<C>(own: &Option<C>, base: &Option<C>) -> Option<C>
-where
-    C: Clone + MergesSlots,
-{
-    match (own, base) {
-        (None, b) => b.clone(),
-        (Some(o), Some(b)) => Some(o.merged_slots_over(b)),
-        (Some(o), None) => Some(o.clone()),
-    }
-}
-
-/// The container-composition contract [`merge_container`] relies on.
-pub(crate) trait MergesSlots {
-    /// The part container that means "`self` layered over `base`".
-    fn merged_slots_over(&self, base: &Self) -> Self;
-}
-impl<P> MergesSlots for PerChannel<P>
-where
-    P: super::element::ElementPartOf,
-{
-    fn merged_slots_over(&self, base: &Self) -> Self {
-        PerChannel::merged_slots_over(self, base)
-    }
-}
-impl<P> MergesSlots for Sided<P>
-where
-    P: super::element::ElementPartOf,
-{
-    fn merged_slots_over(&self, base: &Self) -> Self {
-        Sided::merged_slots_over(self, base)
-    }
-}
-
-impl super::element::SparsePart for PlotThemePart {
+impl super::element::MergeOver for PlotThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         PlotThemePart::merged_over(self, base)
     }

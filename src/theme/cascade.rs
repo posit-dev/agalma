@@ -174,19 +174,25 @@ impl<T: Default> Default for Sided<T> {
 // materialize, so `Inherit` must read as no-opinion), and composition
 // layers one part container over another.
 
-use super::element::{compose_slot, merge_slot_keep, ElementPartOf};
+use super::element::{compose_slot, merge_slot_keep, ElementPartOf, MergeOver};
 
-impl<P: ElementPartOf> PerChannel<P> {
+impl<P> PerChannel<P> {
     /// Merge this part container over `base`, slot by slot.
-    pub fn apply_slots_to(&self, base: &mut PerChannel<P::Base>) {
+    pub(crate) fn apply_slots_to(&self, base: &mut PerChannel<P::Base>)
+    where
+        P: ElementPartOf,
+    {
         merge_slot_keep(&mut base.all, &self.all);
         for ch in 0..2 {
             merge_slot_keep(&mut base.by_channel[ch], &self.by_channel[ch]);
         }
     }
+}
 
-    /// The part container that means "`self` layered over `base`".
-    pub fn merged_slots_over(&self, base: &Self) -> Self {
+impl<P: ElementPartOf> MergeOver for PerChannel<P> {
+    /// Slot by slot: set-over-set merges content, anything `self`
+    /// states outright wins, and an unstated slot keeps `base`'s.
+    fn merged_over(&self, base: &Self) -> Self {
         Self {
             all: compose_slot(&self.all, &base.all),
             by_channel: [
@@ -197,9 +203,12 @@ impl<P: ElementPartOf> PerChannel<P> {
     }
 }
 
-impl<P: ElementPartOf> Sided<P> {
+impl<P> Sided<P> {
     /// Merge this part container over `base`, slot by slot.
-    pub fn apply_slots_to(&self, base: &mut Sided<P::Base>) {
+    pub(crate) fn apply_slots_to(&self, base: &mut Sided<P::Base>)
+    where
+        P: ElementPartOf,
+    {
         merge_slot_keep(&mut base.all, &self.all);
         for ch in 0..2 {
             merge_slot_keep(&mut base.by_channel[ch], &self.by_channel[ch]);
@@ -211,9 +220,12 @@ impl<P: ElementPartOf> Sided<P> {
             }
         }
     }
+}
 
-    /// The part container that means "`self` layered over `base`".
-    pub fn merged_slots_over(&self, base: &Self) -> Self {
+impl<P: ElementPartOf> MergeOver for Sided<P> {
+    /// Slot by slot: set-over-set merges content, anything `self`
+    /// states outright wins, and an unstated slot keeps `base`'s.
+    fn merged_over(&self, base: &Self) -> Self {
         Self {
             all: compose_slot(&self.all, &base.all),
             by_channel: [
@@ -231,5 +243,68 @@ impl<P: ElementPartOf> Sided<P> {
                 ],
             ],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::length::Length;
+    use crate::theme::{LineElement, RectElement};
+
+    #[test]
+    fn per_channel_resolves_by_channel_then_root() {
+        let mut pc = PerChannel::new(LineElement {
+            linewidth_pt: Some(Length::Abs(1.0)),
+            ..LineElement::default()
+        });
+        let override_line = LineElement {
+            linewidth_pt: Some(Length::Abs(2.0)),
+            ..LineElement::default()
+        };
+        pc.by_channel[1] = Element::Set(override_line.clone());
+
+        let ch0 = pc.resolve(0).unwrap();
+        let ch1 = pc.resolve(1).unwrap();
+        assert_eq!(ch0.linewidth_pt, Some(Length::Abs(1.0))); // from root
+        assert_eq!(ch1.linewidth_pt, Some(Length::Abs(2.0))); // from override
+    }
+
+    #[test]
+    fn per_channel_blank_overrides_root() {
+        let mut pc = PerChannel::new(LineElement {
+            linewidth_pt: Some(Length::Abs(1.0)),
+            ..LineElement::default()
+        });
+        pc.by_channel[0] = Element::Blank;
+
+        assert!(pc.resolve(0).is_none()); // Blank short-circuits
+        assert!(pc.resolve(1).is_some()); // other channel still uses root
+    }
+
+    #[test]
+    fn sided_resolves_most_specific_first() {
+        let mut s = Sided::new(RectElement {
+            linewidth_pt: Some(Length::Abs(1.0)),
+            ..RectElement::default()
+        });
+        let ch_override = RectElement {
+            linewidth_pt: Some(Length::Abs(2.0)),
+            ..RectElement::default()
+        };
+        let side_override = RectElement {
+            linewidth_pt: Some(Length::Abs(3.0)),
+            ..RectElement::default()
+        };
+        s.by_channel[0] = Element::Set(ch_override);
+        s.by_channel_side[0][1] = Element::Set(side_override);
+
+        let r00 = s.resolve(0, 0).unwrap();
+        let r01 = s.resolve(0, 1).unwrap();
+        let r10 = s.resolve(1, 0).unwrap();
+
+        assert_eq!(r00.linewidth_pt, Some(Length::Abs(2.0))); // from by_channel
+        assert_eq!(r01.linewidth_pt, Some(Length::Abs(3.0))); // from by_channel_side
+        assert_eq!(r10.linewidth_pt, Some(Length::Abs(1.0))); // from root
     }
 }

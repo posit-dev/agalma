@@ -1,7 +1,7 @@
 //! [`AxisTheme`] — the bundle of elements that describe an "axis-like"
 //! chrome surface — and its three-layer cascade.
 //!
-//! Every axis-like surface in hephaestus follows the same structural
+//! Every axis-like surface follows the same structural
 //! pattern: optional baseline, ticks + minor ticks, tick labels,
 //! title, plus the tick lengths and tick-label gap. This applies to
 //! plot axes (one `AxisTheme` per (channel, side) of the panel) and
@@ -14,8 +14,8 @@
 use super::element::{Element, Rotation};
 use super::font::FontSpec;
 use super::{LineElement, TextElement};
-use crate::style::Length;
-use crate::style::ThemeColor;
+use crate::length::Length;
+use crate::palette::ThemeColor;
 
 /// Where a piece of axis chrome — the title, or the tick-label rail —
 /// sits relative to the panel.
@@ -99,7 +99,7 @@ pub const DEFAULT_TICK_GAP_PT: f64 = 2.2;
 pub const DEFAULT_TITLE_GAP_PT: f64 = 2.75;
 /// Default axis-title font size, pt — same as the root text size
 /// (ggplot2's `axis.title` inherits `base_size`).
-pub const DEFAULT_AXIS_TITLE_SIZE_PT: f64 = super::element::DEFAULT_TEXT_SIZE_PT;
+pub const DEFAULT_AXIS_TITLE_SIZE_PT: f64 = crate::length::DEFAULT_TEXT_SIZE_PT;
 
 /// Concrete fallback values for an `AxisTheme` matching ggplot2's
 /// `theme_gray()` defaults: no baseline (axis line blank), grey30
@@ -601,13 +601,49 @@ impl PerAxisPart {
     }
 }
 
-impl super::element::SparsePart for AxisThemePart {
+impl super::element::MergeOver for AxisThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         AxisThemePart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for PerAxisPart {
+impl super::element::MergeOver for PerAxisPart {
     fn merged_over(&self, base: &Self) -> Self {
         PerAxisPart::merged_over(self, base)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn per_axis_resolves_per_field() {
+        let mut axis = PerAxis::new(axis_concrete_defaults());
+        axis.by_channel[0].tick_length = Some(Length::Abs(8.0));
+        axis.by_channel_side[1][1].tick_gap = Some(Length::Abs(5.0));
+
+        let r00 = axis.resolve(0, 0);
+        let r11 = axis.resolve(1, 1);
+
+        assert_eq!(r00.tick_length, Length::Abs(8.0)); // channel-0 override
+        assert_eq!(r00.tick_gap, axis.all.tick_gap.unwrap()); // unset — falls to root
+        assert_eq!(r11.tick_gap, Length::Abs(5.0)); // (ch1, side1) override
+        assert_eq!(r11.tick_length, axis.all.tick_length.unwrap()); // unset — root
+    }
+
+    #[test]
+    fn per_axis_cascades_label_location_per_field() {
+        use crate::theme::TitleLocation;
+
+        let mut axis = PerAxis::new(axis_concrete_defaults());
+        assert_eq!(axis.resolve(0, 0).label_location, TitleLocation::Outside);
+
+        axis.by_channel[0].label_location = Some(TitleLocation::Inside);
+        axis.by_channel_side[1][1].label_location = Some(TitleLocation::Inside);
+
+        assert_eq!(axis.resolve(0, 0).label_location, TitleLocation::Inside); // channel
+        assert_eq!(axis.resolve(0, 1).label_location, TitleLocation::Inside); // channel
+        assert_eq!(axis.resolve(1, 0).label_location, TitleLocation::Outside); // root
+        assert_eq!(axis.resolve(1, 1).label_location, TitleLocation::Inside); // side
     }
 }

@@ -20,14 +20,17 @@
 
 use super::cascade::Alternating;
 use super::element::{
-    line_concrete_defaults, text_concrete_defaults, Element, LineElement, RectElement, TextElement,
+    line_concrete_defaults, text_concrete_defaults, Element, LineElement, MergeOver, RectElement,
+    TextElement,
 };
-use super::font::{FontSpec, FontWeight};
-use crate::style::ThemeColor;
-use crate::style::{Length, Margin, MarginPart};
+use super::font::FontSpec;
+use crate::font::FontWeight;
+use crate::length::{Length, Margin, MarginPart};
+use crate::palette::ThemeColor;
 
 /// What a cell is, structurally. Decides which theme layer styles it
-/// and which pick part it reports — a column label is a `ColumnLabel`
+/// — the set of cell roles a table theme styles, which the consumer's
+/// table layer reports per cell. A column label is a `ColumnLabel`
 /// cell, not "whatever is in row 0".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableCellKind {
@@ -58,7 +61,7 @@ pub enum TableCellKind {
     /// A group label spanning the body's width — typically placed by
     /// the caller on its own row heading the group. The row-group rule
     /// doesn't follow the label: it claims the boundaries between rows
-    /// tagged with different groups (see [`Table::row_group`]).
+    /// tagged with different groups (a `group` tag on the table's rows).
     RowGroup,
     /// A group label in a stub column, rowspanned over the group's
     /// rows. Styled through the same `row_group` theme layer as a
@@ -294,7 +297,7 @@ rule_regions! {
     Footer, footer, parent: Some(RuleRegion::All), rank: 10, frame_within_body: false;
     /// The row-group separator. An edge-only region: no cell kind maps
     /// to it — group membership is structural (a `group` tag on
-    /// [`Table::row_group`], orthogonal to a row's region), and the
+    /// the table's rows, orthogonal to a row's region), and the
     /// region's `horizontal` claims every boundary where two different
     /// groups meet — a group against ungrouped rows carries no
     /// row-group rule — across the full gridded width, so it spills
@@ -306,7 +309,6 @@ rule_regions! {
     /// bands. Cascades through `body`, so a body-wide rule recolor
     /// reaches the separator unless it sets a color of its own.
     ///
-    /// [`Table::row_group`]: crate::theme::TableCellKind::RowGroup
     /// [`TableCellKind::RowGroup`]: crate::theme::TableCellKind::RowGroup
     RowGroup, row_group, parent: Some(RuleRegion::Body), rank: 3, frame_within_body: false;
 }
@@ -494,11 +496,11 @@ pub struct TableTheme {
     /// Horizontal anchoring of the whole table within its panel when
     /// the panel is wider than the table. With `Auto` composition
     /// tracks the panel is the table's size and this has no effect.
-    pub halign: super::element::HAlign,
+    pub halign: crate::style::HAlign,
     /// Vertical anchoring of the whole table within its panel when the
     /// panel is taller than the table. With `Auto` composition tracks
     /// the panel is the table's size and this has no effect.
-    pub valign: super::element::VAlign,
+    pub valign: crate::style::VAlign,
     /// Horizontal gap between adjacent spanners, split evenly between
     /// the two sides: a spanner's background fill and border claims
     /// are inset from its track edges by half this amount, so the
@@ -514,7 +516,7 @@ impl TableTheme {
     /// paddings and the spanner gap zeroed. Cells render their text
     /// alone — no fills, no rules — resolved through the root
     /// elements and the concrete defaults. The table half of
-    /// [`Theme::null`](super::theme::Theme::null).
+    /// [`Theme::null`](super::root::Theme::null).
     pub fn null() -> Self {
         Self {
             title: Element::Inherit,
@@ -534,8 +536,8 @@ impl TableTheme {
             subtitle_padding: Margin::ZERO,
             caption_padding: Margin::ZERO,
             footnote_padding: Margin::ZERO,
-            halign: super::element::HAlign::default(),
-            valign: super::element::VAlign::default(),
+            halign: crate::style::HAlign::default(),
+            valign: crate::style::VAlign::default(),
             spanner_gap: Length::Abs(0.0),
         }
     }
@@ -766,7 +768,7 @@ impl TableRulesPart {
 }
 
 /// Sparse mirror of [`TableTheme`] — every field is optional. Applied
-/// through [`ThemePart`](super::theme::ThemePart) for per-`Table`
+/// through [`ThemePart`](super::root::ThemePart) for per-`Table`
 /// overrides merged on top of the composition's theme at render time,
 /// field-by-field exactly as [`PlotThemePart`](super::plot::PlotThemePart)
 /// does for the plot half.
@@ -807,9 +809,9 @@ pub struct TableThemePart {
     /// Optional footnote-cell padding override — merged per side.
     pub footnote_padding: Option<MarginPart>,
     /// Optional whole-table horizontal anchoring override.
-    pub halign: Option<super::element::HAlign>,
+    pub halign: Option<crate::style::HAlign>,
     /// Optional whole-table vertical anchoring override.
-    pub valign: Option<super::element::VAlign>,
+    pub valign: Option<crate::style::VAlign>,
     /// Optional spanner-gap override.
     pub spanner_gap: Option<Length>,
 }
@@ -937,22 +939,22 @@ impl TableThemePart {
     }
 }
 
-impl super::element::SparsePart for TableCellThemePart {
+impl super::element::MergeOver for TableCellThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         TableCellThemePart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for TableHeadingPart {
+impl super::element::MergeOver for TableHeadingPart {
     fn merged_over(&self, base: &Self) -> Self {
         TableHeadingPart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for RegionRulesPart {
+impl super::element::MergeOver for RegionRulesPart {
     fn merged_over(&self, base: &Self) -> Self {
         RegionRulesPart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for TableRulesPart {
+impl super::element::MergeOver for TableRulesPart {
     fn merged_over(&self, base: &Self) -> Self {
         TableRulesPart::merged_over(self, base)
     }
@@ -1045,7 +1047,7 @@ impl TableTheme {
         Self {
             title: Element::Set(ink_text(TextElement {
                 size_pt: Some(Length::Rel(1.25)),
-                align: Some(super::element::HAlign::Center),
+                align: Some(crate::style::HAlign::Center),
                 font: FontSpec {
                     weight: Some(FontWeight::REGULAR),
                     ..FontSpec::default()
@@ -1055,19 +1057,19 @@ impl TableTheme {
             })),
             subtitle: Element::Set(ink_text(TextElement {
                 size_pt: Some(Length::Rel(0.85)),
-                align: Some(super::element::HAlign::Center),
+                align: Some(crate::style::HAlign::Center),
                 margin: Some(MarginPart::ZERO),
                 ..TextElement::default()
             })),
             caption: Element::Set(ink_text(TextElement {
                 size_pt: Some(Length::Rel(0.9)),
-                align: Some(super::element::HAlign::Center),
+                align: Some(crate::style::HAlign::Center),
                 margin: Some(MarginPart::ZERO),
                 ..TextElement::default()
             })),
             footnote: Element::Set(ink_text(TextElement {
                 size_pt: Some(Length::Rel(0.9)),
-                align: Some(super::element::HAlign::Start),
+                align: Some(crate::style::HAlign::Start),
                 margin: Some(MarginPart::ZERO),
                 ..TextElement::default()
             })),
@@ -1082,7 +1084,7 @@ impl TableTheme {
                 // rule. Colour cascades from `heading.all`.
                 spanner: TableCellTheme {
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     background: bottom_border(light(), 1.5),
@@ -1092,7 +1094,7 @@ impl TableTheme {
                 // and pad 5px on every side.
                 column_label: TableCellTheme {
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     background: Element::Inherit,
@@ -1103,7 +1105,7 @@ impl TableTheme {
                 // bottom-aligned with its row.
                 stub_head: TableCellTheme {
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     background: Element::Inherit,
@@ -1112,7 +1114,7 @@ impl TableTheme {
             },
             body: Alternating::new(TableCellTheme {
                 text: Element::Set(ink_text(TextElement {
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 })),
                 background: Element::Inherit,
@@ -1123,7 +1125,7 @@ impl TableTheme {
             // they name.
             stub: TableCellTheme {
                 text: Element::Set(TextElement {
-                    align: Some(super::element::HAlign::End),
+                    align: Some(crate::style::HAlign::End),
                     ..TextElement::default()
                 }),
                 background: Element::Inherit,
@@ -1131,7 +1133,7 @@ impl TableTheme {
             },
             row_group: TableCellTheme {
                 text: Element::Set(ink_text(TextElement {
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 })),
                 // The rule below a group label matches the row-group
@@ -1144,7 +1146,7 @@ impl TableTheme {
             summary: TableCellTheme {
                 text: Element::Set(ink_text(TextElement {
                     font: bold,
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 })),
                 background: Element::Inherit,
@@ -1284,8 +1286,8 @@ impl TableTheme {
             subtitle_padding: block_padding(),
             caption_padding: block_padding(),
             footnote_padding: block_padding(),
-            halign: super::element::HAlign::Start,
-            valign: super::element::VAlign::Top,
+            halign: crate::style::HAlign::Start,
+            valign: crate::style::VAlign::Top,
             // Adjacent spanner rules never touch, like a booktabs
             // `\cmidrule` trim: 6pt between them, 3pt in from the
             // table's outer edges.
@@ -1363,7 +1365,7 @@ impl Default for TableTheme {
             caption: Element::Inherit,
             footnote: Element::Set(ink_text(TextElement {
                 size_pt: Some(Length::Rel(0.9)),
-                align: Some(super::element::HAlign::Start),
+                align: Some(crate::style::HAlign::Start),
                 margin: Some(MarginPart::ZERO),
                 ..TextElement::default()
             })),
@@ -1378,7 +1380,7 @@ impl Default for TableTheme {
                 spanner: TableCellTheme {
                     // Colour cascades from `heading.all`.
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     // A spanner sits on a rule in the strip's grey.
@@ -1392,7 +1394,7 @@ impl Default for TableTheme {
                 },
                 column_label: TableCellTheme {
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     background: Element::Inherit,
@@ -1400,7 +1402,7 @@ impl Default for TableTheme {
                 },
                 stub_head: TableCellTheme {
                     text: Element::Set(TextElement {
-                        valign: Some(super::element::VAlign::Bottom),
+                        valign: Some(crate::style::VAlign::Bottom),
                         ..TextElement::default()
                     }),
                     background: Element::Inherit,
@@ -1412,7 +1414,7 @@ impl Default for TableTheme {
                 // the axis tick labels' rel(0.8).
                 text: Element::Set(ink_text(TextElement {
                     size_pt: Some(Length::Rel(0.8)),
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 })),
                 background: Element::Set(RectElement {
@@ -1426,7 +1428,7 @@ impl Default for TableTheme {
             // they name.
             stub: TableCellTheme {
                 text: Element::Set(TextElement {
-                    align: Some(super::element::HAlign::End),
+                    align: Some(crate::style::HAlign::End),
                     ..TextElement::default()
                 }),
                 background: Element::Inherit,
@@ -1438,7 +1440,7 @@ impl Default for TableTheme {
                 text: Element::Set(TextElement {
                     size_pt: Some(Length::Rel(0.8)),
                     color: Some(strip_text()),
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 }),
                 background: Element::Set(RectElement {
@@ -1450,10 +1452,10 @@ impl Default for TableTheme {
             summary: TableCellTheme {
                 text: Element::Set(ink_text(TextElement {
                     font: FontSpec {
-                        style: Some(super::font::FontStyle::Italic),
+                        style: Some(crate::font::FontStyle::Italic),
                         ..FontSpec::default()
                     },
-                    align: Some(super::element::HAlign::Start),
+                    align: Some(crate::style::HAlign::Start),
                     ..TextElement::default()
                 })),
                 // Summary rows sit a shade lighter than the body —
@@ -1587,8 +1589,8 @@ impl Default for TableTheme {
             subtitle_padding: block_padding(),
             caption_padding: block_padding(),
             footnote_padding: block_padding(),
-            halign: super::element::HAlign::Start,
-            valign: super::element::VAlign::Top,
+            halign: crate::style::HAlign::Start,
+            valign: crate::style::VAlign::Top,
             // Adjacent spanner rules never touch, like a booktabs
             // `\cmidrule` trim: 6pt between them, 3pt in from the
             // table's outer edges.
@@ -1611,7 +1613,7 @@ where
         match layer {
             Element::Set(v) => {
                 acc = Some(match acc {
-                    Some(child) => child.merge_over(v),
+                    Some(child) => child.merged_over(v),
                     None => v.clone(),
                 });
             }
@@ -1620,33 +1622,6 @@ where
         }
     }
     acc
-}
-
-/// Per-field merge — `self` over `parent`. Implemented by the three
-/// element types; equivalent to each type's own `cascade` method,
-/// named for the layer walk so [`cascade_layers`] can stay generic.
-pub(crate) trait MergeOver: Sized {
-    /// Merge `self` over `parent`: `self`'s set fields win, unset
-    /// fields fall through.
-    fn merge_over(&self, parent: &Self) -> Self;
-}
-
-impl MergeOver for TextElement {
-    fn merge_over(&self, parent: &Self) -> Self {
-        self.cascade(parent)
-    }
-}
-
-impl MergeOver for RectElement {
-    fn merge_over(&self, parent: &Self) -> Self {
-        self.cascade(parent)
-    }
-}
-
-impl MergeOver for LineElement {
-    fn merge_over(&self, parent: &Self) -> Self {
-        self.cascade(parent)
-    }
 }
 
 impl TableCellTheme {
@@ -1701,7 +1676,7 @@ impl TableTheme {
         &self,
         kind: TableCellKind,
         body_col: usize,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> ResolvedTableCells {
         let text_slot = |slot: &Element<TextElement>,
                          shared: &Element<TextElement>,
@@ -1754,7 +1729,7 @@ impl TableTheme {
         &self,
         region: RuleRegion,
         orientation: InteriorOrientation,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> Option<LineElement> {
         let slot = |r: RuleRegion| {
             let rules = self.rules.region(r);
@@ -1773,7 +1748,7 @@ impl TableTheme {
     pub fn resolved_rule(
         &self,
         position: RulePosition,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> Option<ResolvedRule> {
         match position {
             RulePosition::Frame(region, side) => self.resolved_frame_side(region, side, theme),
@@ -1797,7 +1772,7 @@ impl TableTheme {
         &self,
         region: RuleRegion,
         side: FrameSide,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> Option<ResolvedRule> {
         Self::resolve_rect_side(
             region.lineage().map(|r| &self.rules.region(r).frame),
@@ -1814,7 +1789,7 @@ impl TableTheme {
     fn resolve_rect_side<'a>(
         layers: impl IntoIterator<Item = &'a Element<RectElement>>,
         side: FrameSide,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> Option<ResolvedRule> {
         let rect = cascade_layers(layers)?.cascade(&theme.rect);
         let defaults = theme.line.cascade(&line_concrete_defaults());
@@ -1846,7 +1821,7 @@ impl TableTheme {
     pub fn resolved_text_slot(
         slot: &Element<TextElement>,
         shared: &Element<TextElement>,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> Option<TextElement> {
         if matches!(slot, Element::Blank) || matches!(shared, Element::Blank) {
             return None;
@@ -1871,7 +1846,7 @@ impl TableTheme {
     /// border the layer didn't ask for.
     fn resolve_through_roots(
         layer: &TableCellTheme,
-        theme: &super::theme::Theme,
+        theme: &super::root::Theme,
     ) -> ResolvedTableCells {
         let text = match &layer.text {
             Element::Blank => None,
@@ -1890,8 +1865,35 @@ impl TableTheme {
     }
 }
 
-impl super::element::SparsePart for TableThemePart {
+impl super::element::MergeOver for TableThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         TableThemePart::merged_over(self, base)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::{Theme, ThemePart};
+
+    #[test]
+    fn table_theme_part_padding_merges_per_side() {
+        let base = Theme::default();
+        let base_padding = base.table.cell_padding;
+        let part = ThemePart {
+            table: Some(crate::theme::TableThemePart {
+                cell_padding: Some(MarginPart {
+                    left: Some(Length::Abs(9.0)),
+                    ..MarginPart::default()
+                }),
+                ..crate::theme::TableThemePart::default()
+            }),
+            ..ThemePart::default()
+        };
+        let merged = base.merge(&part);
+        assert_eq!(merged.table.cell_padding.left, Length::Abs(9.0));
+        assert_eq!(merged.table.cell_padding.top, base_padding.top);
+        assert_eq!(merged.table.cell_padding.right, base_padding.right);
+        assert_eq!(merged.table.cell_padding.bottom, base_padding.bottom);
     }
 }

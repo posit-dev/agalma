@@ -8,7 +8,7 @@ use serde_yaml::Value;
 
 use super::error::{Result, ThemeYamlError};
 use super::scalar;
-use super::value::{Map, Taken};
+use super::value::{self, Map, Taken};
 use crate::style::LinetypeStep;
 use crate::theme::{
     Element, Length, LineElement, LineElementClear, LineElementPart, LineStyle, Palette,
@@ -251,10 +251,10 @@ pub(crate) fn parse_text_element(
     if let Some(x) = take(map, &mut resets, path, "tracking", scalar::parse_length)? {
         text.tracking = Some(x);
     }
-    if let Some(x) = take(map, &mut resets, path, "underline", scalar::parse_bool)? {
+    if let Some(x) = take(map, &mut resets, path, "underline", value::as_bool)? {
         text.underline = Some(x);
     }
-    if let Some(x) = take(map, &mut resets, path, "strikethrough", scalar::parse_bool)? {
+    if let Some(x) = take(map, &mut resets, path, "strikethrough", value::as_bool)? {
         text.strikethrough = Some(x);
     }
     if let Some(x) = take(map, &mut resets, path, "margin", scalar::parse_margin_part)? {
@@ -272,7 +272,7 @@ pub(crate) fn parse_text_element(
     )? {
         text.text_linewidth_pt = Some(x);
     }
-    if let Some(x) = take(map, &mut resets, path, "markdown", scalar::parse_bool)? {
+    if let Some(x) = take(map, &mut resets, path, "markdown", value::as_bool)? {
         text.markdown = Some(x);
     }
     map.finish()?;
@@ -361,37 +361,18 @@ impl Sides {
 }
 
 /// A margin-style shorthand of per-side values inside `sides`:
-/// `width: [0, 1pt]`, expanded in `[top, right, bottom, left]` order.
+/// `width: [0, 1pt]`, expanded in `[top, right, bottom, left]` order by
+/// the margin grammar's 1–4 value rule. Unlike a margin, every entry is
+/// a value — no `inherit`, no side-keyed map.
 fn sides_shorthand<T: Clone>(
     value: &Value,
     path: &str,
     one: impl Fn(&Value, &str) -> Result<T>,
     mut set: impl FnMut(usize, T),
 ) -> Result<()> {
-    let values: Vec<T> = match value {
-        Value::Sequence(seq) => {
-            if seq.is_empty() || seq.len() > 4 {
-                return Err(ThemeYamlError::at(
-                    path,
-                    "a per-side shorthand takes 1 to 4 entries",
-                ));
-            }
-            let mut out = Vec::with_capacity(seq.len());
-            for (i, v) in seq.iter().enumerate() {
-                out.push(one(v, &format!("{path}[{i}]"))?);
-            }
-            out
-        }
-        scalar => vec![one(scalar, path)?],
-    };
-    let order: [usize; 4] = match values.len() {
-        1 => [0, 0, 0, 0],
-        2 => [0, 1, 0, 1],
-        3 => [0, 1, 2, 1],
-        _ => [0, 1, 2, 3],
-    };
-    for (side, &vi) in order.iter().enumerate() {
-        set(side, values[vi].clone());
+    let values = scalar::expand_sides(value, path, "a per-side shorthand", one)?;
+    for (side, v) in values.into_iter().enumerate() {
+        set(side, v);
     }
     Ok(())
 }

@@ -14,9 +14,9 @@
 
 use super::cascade::PerChannel;
 use super::element::{Element, LineElement, RectElement};
-use super::theme::{Theme, HALF_LINE_PT};
-use crate::style::{Length, Margin, MarginPart};
-use crate::style::{Palette, ThemeColor};
+use super::root::{Theme, HALF_LINE_PT};
+use crate::length::{Length, Margin, MarginPart};
+use crate::palette::{Palette, ThemeColor};
 use zygos::color::Color;
 
 impl Theme {

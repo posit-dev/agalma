@@ -87,10 +87,7 @@ impl ThemeRegistry {
                     ),
                 ));
             }
-            if matches!(
-                name.as_str(),
-                "default" | "dark" | "minimal" | "classic" | "bw" | "void"
-            ) {
+            if super::words::lookup(super::words::BUILTIN_THEMES, &name).is_some() {
                 return Err(ThemeYamlError::at(
                     "registry",
                     format!(
@@ -127,9 +124,10 @@ impl ThemeRegistry {
             .map(|(name, entry)| (name.as_str(), &entry.meta, entry.path.as_path()))
     }
 
-    /// The resolver for [`super::load_theme_with_resolver`]: maps a
-    /// registered name to its source, with the registry folder as the
-    /// base directory for the theme's own path-relative `extends`.
+    /// The resolver for [`ThemeLoader::resolver`](super::ThemeLoader::resolver):
+    /// maps a registered name to its source, with the registry folder
+    /// as the base directory for the theme's own path-relative
+    /// `extends`.
     pub fn resolver(&self) -> impl Fn(&str) -> Option<ThemeSource> + '_ {
         let dir = self.dir.clone();
         move |name: &str| {

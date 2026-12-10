@@ -9,8 +9,8 @@
 use super::axis::AxisTheme;
 use super::element::{Element, TextElement};
 use super::RectElement;
-use crate::style::ThemeColor;
-use crate::style::{Length, LengthAnchor, Margin};
+use crate::length::{Length, LengthAnchor, Margin};
+use crate::palette::ThemeColor;
 
 /// Direction in which keys / bar flow within a legend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -256,7 +256,7 @@ impl LegendTheme {
 
 use super::axis::AxisThemePart;
 use super::element::{apply_slot, compose_opt_slot, RectElementPart, TextElementPart};
-use crate::style::MarginPart;
+use crate::length::MarginPart;
 
 /// Sparse mirror of [`KeyTheme`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -407,17 +407,17 @@ impl BarThemePart {
     }
 }
 
-impl super::element::SparsePart for KeyThemePart {
+impl super::element::MergeOver for KeyThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         KeyThemePart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for BarThemePart {
+impl super::element::MergeOver for BarThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         BarThemePart::merged_over(self, base)
     }
 }
-impl super::element::SparsePart for LegendThemePart {
+impl super::element::MergeOver for LegendThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         LegendThemePart::merged_over(self, base)
     }

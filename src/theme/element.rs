@@ -21,8 +21,11 @@ use crate::style::LinetypeStep;
 use kurbo::{Cap, Join};
 
 use super::font::FontSpec;
-use crate::style::ThemeColor;
-use crate::style::{Length, MarginPart};
+use crate::length::{
+    Length, MarginPart, DEFAULT_LINEWIDTH_PT, DEFAULT_TEXT_LINEHEIGHT, DEFAULT_TEXT_SIZE_PT,
+};
+use crate::palette::ThemeColor;
+use crate::style::{HAlign, VAlign};
 
 /// A single theme slot. `Inherit` walks up the inheritance chain to
 /// the nearest `Set`; `Blank` hides the element (no draw call
@@ -78,8 +81,6 @@ impl<T> Element<T> {
         }
     }
 }
-
-pub use crate::style::{HAlign, VAlign};
 
 /// Which region a plot-level text slot (title / subtitle / caption)
 /// aligns to.
@@ -219,9 +220,9 @@ pub struct TextElement {
     /// text's measured box, matching the text geoms — a deliberately
     /// heavy outline needs clearance from `margin`, which is measured.
     pub text_linewidth_pt: Option<Length>,
-    /// Interpret the slot's string as marquee-flavoured markdown and
+    /// Interpret the slot's string as markdown-flavoured rich text and
     /// shape it through the rich-text pipeline
-    /// ([`crate::rich::RichTextRun`]). Off by default so every
+    /// (styled by the `crate::rich` style sheets). Off by default so every
     /// existing chrome label renders unchanged.
     ///
     /// When on, the slot's [`crate::theme::Theme::rich_text`]
@@ -268,11 +269,6 @@ impl TextElement {
         }
     }
 }
-
-// The `DEFAULT_*` constants live in `crate::style_vocab` — the
-// bottom-of-cascade values `LengthAnchor::default_pt` reads — and are
-// re-exported here where the concrete defaults consume them.
-pub use crate::style::{DEFAULT_TEXT_LINEHEIGHT, DEFAULT_TEXT_SIZE_PT};
 
 /// Concrete fallback values for a `TextElement` — 10pt regular ink
 /// text, centered, no rotation, 1.2× lineheight, zero margin, no
@@ -408,11 +404,6 @@ impl LineElement {
         }
     }
 }
-
-/// Default line width, pt. Shared by [`line_concrete_defaults`] and
-/// any chrome site that needs the bottom-of-cascade parent value to
-/// resolve a `Length::Rel`.
-pub use crate::style::DEFAULT_LINEWIDTH_PT;
 
 /// Concrete fallback values for a `LineElement` — 1pt solid ink
 /// line, butt cap, miter join. Used as the safety net for any
@@ -796,76 +787,6 @@ impl RectElement {
     }
 }
 
-/// The sparse-element behavior the slot merge helpers rely on: a part
-/// applies itself over a base element per field, and composes with a
-/// same-typed part underneath it.
-pub trait ElementPartOf: Clone {
-    /// The concrete element the part mirrors.
-    type Base: Default + Clone;
-    /// Merge `self` over `base` per field, then apply its clears.
-    fn apply_to(&self, base: &mut Self::Base);
-    /// The part that means "`self` layered over `base`": values
-    /// cascade, and a field `self` sets is no longer cleared by
-    /// `base`.
-    fn merged_over(&self, base: &Self) -> Self;
-}
-
-/// Merge a part slot over a theme slot per field: `Set` merges its
-/// content into the slot's content, `Blank` hides, `Inherit` clears
-/// the slot back to no-opinion.
-pub fn apply_slot<P: ElementPartOf>(slot: &mut Element<P::Base>, part: &Element<P>) {
-    match part {
-        Element::Inherit => *slot = Element::Inherit,
-        Element::Blank => *slot = Element::Blank,
-        Element::Set(p) => {
-            let mut base = slot.as_set().cloned().unwrap_or_default();
-            p.apply_to(&mut base);
-            *slot = Element::Set(base);
-        }
-    }
-}
-
-/// Merge a part slot over a theme slot inside a cascade container
-/// (`PerChannel` / `Sided`): `Inherit` keeps the base slot — the
-/// container's layers always materialize, so `Inherit` must read as
-/// no-opinion here — and the other variants behave as [`apply_slot`].
-pub fn merge_slot_keep<P: ElementPartOf>(slot: &mut Element<P::Base>, part: &Element<P>) {
-    match part {
-        Element::Inherit => {}
-        Element::Blank => *slot = Element::Blank,
-        Element::Set(p) => {
-            let mut base = slot.as_set().cloned().unwrap_or_default();
-            p.apply_to(&mut base);
-            *slot = Element::Set(base);
-        }
-    }
-}
-
-/// Compose two part slots, `own` layered over `base`: set-over-set
-/// merges content, anything `own` states outright wins, and an
-/// unstated `own` keeps `base`.
-pub fn compose_slot<P: ElementPartOf>(own: &Element<P>, base: &Element<P>) -> Element<P> {
-    match (own, base) {
-        (Element::Set(p), Element::Set(b)) => Element::Set(p.merged_over(b)),
-        (Element::Inherit, Element::Set(_)) | (Element::Inherit, Element::Blank) => base.clone(),
-        _ => own.clone(),
-    }
-}
-
-/// Compose two optional part slots, `own` layered over `base`: an
-/// unstated `own` keeps `base`, `Set`-over-`Set` merges content, and
-/// anything else `own` states wins outright.
-pub fn compose_opt_slot<P: ElementPartOf>(
-    own: &Option<Element<P>>,
-    base: &Option<Element<P>>,
-) -> Option<Element<P>> {
-    match (own, base) {
-        (None, _) => base.clone(),
-        (Some(Element::Set(p)), Some(Element::Set(b))) => Some(Element::Set(p.merged_over(b))),
-        (Some(o), _) => Some(o.clone()),
-    }
-}
-
 /// The per-field composition of two clear lists: a field `sets`
 /// reports as now-set is no longer cleared.
 fn compose_clears<C: Copy + Eq>(own: &[C], base: &[C], sets: impl Fn(C) -> bool) -> Vec<C> {
@@ -909,7 +830,11 @@ impl ElementPartOf for TextElementPart {
     fn apply_to(&self, base: &mut TextElement) {
         *base = self.applied(base);
     }
+}
 
+impl MergeOver for TextElementPart {
+    /// Values cascade, and a field `self` sets is no longer cleared by
+    /// `base`.
     fn merged_over(&self, base: &Self) -> Self {
         let sets = |field: TextElementClear| match field {
             TextElementClear::Font => false,
@@ -968,7 +893,11 @@ impl ElementPartOf for LineElementPart {
     fn apply_to(&self, base: &mut LineElement) {
         *base = self.applied(base);
     }
+}
 
+impl MergeOver for LineElementPart {
+    /// Values cascade, and a field `self` sets is no longer cleared by
+    /// `base`.
     fn merged_over(&self, base: &Self) -> Self {
         let sets = |field: LineElementClear| match field {
             LineElementClear::Color => self.value.color.is_some(),
@@ -1015,7 +944,11 @@ impl ElementPartOf for RectElementPart {
     fn apply_to(&self, base: &mut RectElement) {
         *base = self.applied(base);
     }
+}
 
+impl MergeOver for RectElementPart {
+    /// Values cascade, and a field `self` sets is no longer cleared by
+    /// `base`.
     fn merged_over(&self, base: &Self) -> Self {
         let sets = |field: RectElementClear| match field {
             RectElementClear::Fill => self.value.fill.is_some(),
@@ -1032,19 +965,110 @@ impl ElementPartOf for RectElementPart {
     }
 }
 
-// ─── Shared part-composition machinery ──────────────────────────────────────
+// ─── The merge contract ─────────────────────────────────────────────────────
+//
+// Two traits cover every merge in the tree. `MergeOver` is layering:
+// one value over a same-typed value underneath it, per field. Sparse
+// parts implement it as part-on-part composition (an `extends` chain
+// of YAML parts, or stacked overrides), part containers slot by slot,
+// and the concrete element types as their per-field cascade.
+// `ElementPartOf` adds application: an element part merging itself
+// into the concrete element it mirrors. The free functions below
+// lift both over `Element<_>` slots and `Option<_>` fields.
 
-/// The composition contract every sparse part type satisfies: how it
-/// layers over a same-typed part underneath it (an `extends` chain of
-/// YAML parts, or stacked overrides).
-pub trait SparsePart {
-    /// The part that means "`self` layered over `base`".
+/// Layering of a value over a same-typed value underneath it.
+pub(crate) trait MergeOver {
+    /// The value that means "`self` layered over `base`": what `self`
+    /// states wins, what it leaves unstated falls through to `base`.
     fn merged_over(&self, base: &Self) -> Self;
+}
+
+/// An element part: the sparse mirror of a concrete element type,
+/// which it merges into per field.
+pub(crate) trait ElementPartOf: MergeOver + Clone {
+    /// The concrete element the part mirrors.
+    type Base: Default + Clone;
+    /// Merge `self` over `base` per field, then apply its clears.
+    fn apply_to(&self, base: &mut Self::Base);
+}
+
+impl MergeOver for TextElement {
+    fn merged_over(&self, base: &Self) -> Self {
+        self.cascade(base)
+    }
+}
+
+impl MergeOver for LineElement {
+    fn merged_over(&self, base: &Self) -> Self {
+        self.cascade(base)
+    }
+}
+
+impl MergeOver for RectElement {
+    fn merged_over(&self, base: &Self) -> Self {
+        self.cascade(base)
+    }
+}
+
+/// Merge a part slot over a theme slot per field: `Set` merges its
+/// content into the slot's content, `Blank` hides, `Inherit` clears
+/// the slot back to no-opinion.
+pub(crate) fn apply_slot<P: ElementPartOf>(slot: &mut Element<P::Base>, part: &Element<P>) {
+    match part {
+        Element::Inherit => *slot = Element::Inherit,
+        Element::Blank => *slot = Element::Blank,
+        Element::Set(p) => {
+            let mut base = slot.as_set().cloned().unwrap_or_default();
+            p.apply_to(&mut base);
+            *slot = Element::Set(base);
+        }
+    }
+}
+
+/// Merge a part slot over a theme slot inside a cascade container
+/// (`PerChannel` / `Sided`): `Inherit` keeps the base slot — the
+/// container's layers always materialize, so `Inherit` must read as
+/// no-opinion here — and the other variants behave as [`apply_slot`].
+pub(crate) fn merge_slot_keep<P: ElementPartOf>(slot: &mut Element<P::Base>, part: &Element<P>) {
+    match part {
+        Element::Inherit => {}
+        Element::Blank => *slot = Element::Blank,
+        Element::Set(p) => {
+            let mut base = slot.as_set().cloned().unwrap_or_default();
+            p.apply_to(&mut base);
+            *slot = Element::Set(base);
+        }
+    }
+}
+
+/// Compose two part slots, `own` layered over `base`: set-over-set
+/// merges content, anything `own` states outright wins, and an
+/// unstated `own` keeps `base`.
+pub(crate) fn compose_slot<P: ElementPartOf>(own: &Element<P>, base: &Element<P>) -> Element<P> {
+    match (own, base) {
+        (Element::Set(p), Element::Set(b)) => Element::Set(p.merged_over(b)),
+        (Element::Inherit, Element::Set(_)) | (Element::Inherit, Element::Blank) => base.clone(),
+        _ => own.clone(),
+    }
+}
+
+/// Compose two optional part slots, `own` layered over `base`: an
+/// unstated `own` keeps `base`, `Set`-over-`Set` merges content, and
+/// anything else `own` states wins outright.
+pub(crate) fn compose_opt_slot<P: ElementPartOf>(
+    own: &Option<Element<P>>,
+    base: &Option<Element<P>>,
+) -> Option<Element<P>> {
+    match (own, base) {
+        (None, _) => base.clone(),
+        (Some(Element::Set(p)), Some(Element::Set(b))) => Some(Element::Set(p.merged_over(b))),
+        (Some(o), _) => Some(o.clone()),
+    }
 }
 
 /// Compose two optional sparse parts, `own` over `base`: an unstated
 /// `own` keeps `base`; stated-over-stated merges.
-pub fn merge_part<P: Clone + SparsePart>(own: &Option<P>, base: &Option<P>) -> Option<P> {
+pub(crate) fn merge_part<P: Clone + MergeOver>(own: &Option<P>, base: &Option<P>) -> Option<P> {
     match (own, base) {
         (None, b) => b.clone(),
         (Some(o), Some(b)) => Some(o.merged_over(b)),
@@ -1053,7 +1077,7 @@ pub fn merge_part<P: Clone + SparsePart>(own: &Option<P>, base: &Option<P>) -> O
 }
 
 /// Compose two optional margin overrides, `own` over `base`, per side.
-pub fn merge_margin_part(
+pub(crate) fn merge_margin_part(
     own: &Option<MarginPart>,
     base: &Option<MarginPart>,
 ) -> Option<MarginPart> {
@@ -1064,18 +1088,241 @@ pub fn merge_margin_part(
     }
 }
 
-impl SparsePart for TextElementPart {
-    fn merged_over(&self, base: &Self) -> Self {
-        ElementPartOf::merged_over(self, base)
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::length::Margin;
+
+    #[test]
+    fn element_cascade_walks_inherit_to_parent() {
+        let parent = TextElement::default();
+        let leaf: Element<TextElement> = Element::Inherit;
+        assert!(std::ptr::eq(leaf.cascade(Some(&parent)).unwrap(), &parent));
     }
-}
-impl SparsePart for LineElementPart {
-    fn merged_over(&self, base: &Self) -> Self {
-        ElementPartOf::merged_over(self, base)
+
+    #[test]
+    fn element_cascade_blank_shortcircuits_to_none() {
+        let parent = TextElement::default();
+        let leaf: Element<TextElement> = Element::Blank;
+        assert!(leaf.cascade(Some(&parent)).is_none());
     }
-}
-impl SparsePart for RectElementPart {
-    fn merged_over(&self, base: &Self) -> Self {
-        ElementPartOf::merged_over(self, base)
+
+    #[test]
+    fn element_cascade_set_wins_over_parent() {
+        let parent = TextElement::default();
+        let mine = TextElement::default();
+        let leaf: Element<TextElement> = Element::Set(mine.clone());
+        let resolved = leaf.cascade(Some(&parent)).unwrap();
+        // Set wins — the returned reference is to the leaf's value,
+        // not the parent.
+        assert!(!std::ptr::eq(resolved, &parent));
+    }
+
+    #[test]
+    fn rotation_along_across_resolve_against_baseline() {
+        // Cartesian Bottom axis baseline points east (0°): Along = 0°,
+        // Across = 90°.
+        assert_eq!(Rotation::Along.resolve(0.0), 0.0);
+        assert_eq!(Rotation::Across.resolve(0.0), 90.0);
+        // Cartesian Left axis baseline points north (90°): Along = 90°
+        // (text reads up the axis), Across = 180°.
+        assert_eq!(Rotation::Along.resolve(90.0), 90.0);
+        assert_eq!(Rotation::Across.resolve(90.0), 180.0);
+        // Polar angular tick at 45° follows tangent 45°: Along = 45°,
+        // Across = 135° (radial-outward direction).
+        assert_eq!(Rotation::Along.resolve(45.0), 45.0);
+        assert_eq!(Rotation::Across.resolve(45.0), 135.0);
+        // Absolute Degrees pass through regardless of baseline.
+        assert_eq!(Rotation::Degrees(30.0).resolve(0.0), 30.0);
+        assert_eq!(Rotation::Degrees(30.0).resolve(90.0), 30.0);
+    }
+
+    #[test]
+    fn text_element_cascade_merges_outline_fields_independently() {
+        let parent = TextElement {
+            text_stroke: Some(ThemeColor::Ink),
+            text_linewidth_pt: Some(Length::Abs(2.0)),
+            ..TextElement::default()
+        };
+
+        // Child sets only the width: the parent's outline color survives.
+        let child_width = TextElement {
+            text_linewidth_pt: Some(Length::Abs(0.5)),
+            ..TextElement::default()
+        };
+        let merged = child_width.cascade(&parent);
+        assert_eq!(merged.text_stroke, Some(ThemeColor::Ink));
+        assert_eq!(merged.text_linewidth_pt, Some(Length::Abs(0.5)));
+
+        // Child sets only the color: the parent's width survives.
+        let child_color = TextElement {
+            text_stroke: Some(ThemeColor::Accent),
+            ..TextElement::default()
+        };
+        let merged = child_color.cascade(&parent);
+        assert_eq!(merged.text_stroke, Some(ThemeColor::Accent));
+        assert_eq!(merged.text_linewidth_pt, Some(Length::Abs(2.0)));
+    }
+
+    #[test]
+    fn margin_part_cascades_per_side() {
+        let child = MarginPart {
+            bottom: Some(Length::Abs(5.0)),
+            ..MarginPart::default()
+        };
+        let parent = MarginPart::new(
+            Length::Abs(1.0),
+            Length::Abs(2.0),
+            Length::Abs(3.0),
+            Length::Abs(4.0),
+        );
+        // The child's set side wins; unset sides keep the parent's.
+        assert_eq!(
+            child.cascade(&parent).collapse(Margin::ZERO),
+            Margin::new(
+                Length::Abs(1.0),
+                Length::Abs(2.0),
+                Length::Abs(5.0),
+                Length::Abs(4.0),
+            )
+        );
+
+        // TextElement cascade merges margins per side, not wholesale.
+        let parent_el = TextElement {
+            margin: Some(parent),
+            ..TextElement::default()
+        };
+        let child_el = TextElement {
+            margin: Some(child),
+            ..TextElement::default()
+        };
+        assert_eq!(
+            child_el.cascade(&parent_el).margin,
+            Some(child.cascade(&parent))
+        );
+    }
+
+    #[test]
+    fn rect_element_per_side_border_fields_fall_back_to_the_scalars() {
+        use std::sync::Arc;
+        let el = RectElement {
+            color: Some(ThemeColor::Ink),
+            linewidth_pt: Some(Length::Abs(1.0)),
+            linetype: Some(Arc::from([])),
+            border_widths_pt: Some([Some(Length::Abs(2.0)), None, None, None]),
+            border_colors: Some([Some(ThemeColor::Accent), None, None, None]),
+            border_linetypes: None,
+            ..RectElement::default()
+        };
+        assert_eq!(el.side_widths_pt()[0], Some(Length::Abs(2.0)));
+        assert_eq!(el.side_widths_pt()[1], Some(Length::Abs(1.0)));
+        assert_eq!(el.side_colors()[0], Some(ThemeColor::Accent));
+        assert_eq!(el.side_colors()[3], Some(ThemeColor::Ink));
+        assert!(el.side_linetypes().iter().all(|l| l.is_some()));
+    }
+
+    #[test]
+    fn rect_element_cascade_reanchors_per_side_fields_on_a_child_scalar() {
+        // The parent zeroes a side and colors another; a child that sets
+        // its own scalar color resolves its `None` sides against that
+        // color, not against the parent's per-side colors — but a child
+        // without a scalar inherits the parent's sides.
+        let parent = RectElement {
+            color: Some(ThemeColor::Ink),
+            border_colors: Some([
+                Some(ThemeColor::Accent),
+                Some(ThemeColor::Paper),
+                None,
+                None,
+            ]),
+            ..RectElement::default()
+        };
+        let child_scalar = RectElement {
+            color: Some(ThemeColor::Fixed(zygos::color::Color::WHITE)),
+            border_colors: Some([None, Some(ThemeColor::Ink), None, None]),
+            ..RectElement::default()
+        };
+        let merged = child_scalar.cascade(&parent);
+        assert_eq!(
+            merged.side_colors(),
+            [
+                Some(ThemeColor::Fixed(zygos::color::Color::WHITE)),
+                Some(ThemeColor::Ink),
+                Some(ThemeColor::Fixed(zygos::color::Color::WHITE)),
+                Some(ThemeColor::Fixed(zygos::color::Color::WHITE)),
+            ]
+        );
+
+        let child_quiet = RectElement {
+            border_colors: Some([None, Some(ThemeColor::Ink), None, None]),
+            ..RectElement::default()
+        };
+        let merged = child_quiet.cascade(&parent);
+        assert_eq!(
+            merged.side_colors(),
+            [
+                Some(ThemeColor::Accent),
+                Some(ThemeColor::Ink),
+                Some(ThemeColor::Ink),
+                Some(ThemeColor::Ink),
+            ]
+        );
+
+        // A child that sets only scalars, with no per-side arrays of its
+        // own, re-anchors too: every side takes the child's scalar, none
+        // the parent's per-side values.
+        let white = ThemeColor::Fixed(zygos::color::Color::WHITE);
+        let parent = RectElement {
+            color: Some(ThemeColor::Ink),
+            linewidth_pt: Some(Length::Abs(1.0)),
+            linetype: Some(std::sync::Arc::from([])),
+            style: Some(LineStyle::Single),
+            border_colors: Some([Some(ThemeColor::Accent), None, None, None]),
+            border_widths_pt: Some([Some(Length::Abs(0.0)), None, None, None]),
+            border_linetypes: Some([Some(std::sync::Arc::from([])), None, None, None]),
+            border_styles: Some([Some(LineStyle::Double), None, None, None]),
+            ..RectElement::default()
+        };
+        let dashed: std::sync::Arc<[crate::style::LinetypeStep]> = std::sync::Arc::from([
+            crate::style::LinetypeStep::Dash(4.0),
+            crate::style::LinetypeStep::Gap(4.0),
+        ]);
+        let child_scalars = RectElement {
+            color: Some(white.clone()),
+            linewidth_pt: Some(Length::Abs(2.0)),
+            linetype: Some(dashed.clone()),
+            style: Some(LineStyle::Double),
+            ..RectElement::default()
+        };
+        let merged = child_scalars.cascade(&parent);
+        assert_eq!(
+            merged.side_colors(),
+            std::array::from_fn(|_| Some(white.clone()))
+        );
+        assert_eq!(merged.side_widths_pt(), [Some(Length::Abs(2.0)); 4]);
+        assert_eq!(
+            merged.side_linetypes(),
+            std::array::from_fn(|_| Some(dashed.clone()))
+        );
+        assert_eq!(merged.side_styles(), [Some(LineStyle::Double); 4]);
+
+        // A child setting neither scalars nor arrays keeps the parent's
+        // per-side values.
+        let merged = RectElement::default().cascade(&parent);
+        assert_eq!(merged.border_colors, parent.border_colors);
+        assert_eq!(merged.border_widths_pt, parent.border_widths_pt);
+        assert_eq!(merged.border_linetypes, parent.border_linetypes);
+        assert_eq!(merged.border_styles, parent.border_styles);
+    }
+
+    #[test]
+    fn text_concrete_defaults_leaves_text_stroke_unset() {
+        let d = text_concrete_defaults();
+        // `None` is the terminal "fill only" value — a concrete color here
+        // would outline every string in the figure.
+        assert!(d.text_stroke.is_none());
+        // The width, by contrast, has a concrete fallback so a resolved
+        // outline color always has a pen to draw with.
+        assert_eq!(d.text_linewidth_pt, Some(Length::Abs(DEFAULT_LINEWIDTH_PT)));
     }
 }

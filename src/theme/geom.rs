@@ -31,8 +31,9 @@ use std::sync::Arc;
 use crate::style::Sampling;
 use kurbo::{Cap, Join};
 
-use super::element::DEFAULT_LINEWIDTH_PT;
-use crate::style::ThemeColor;
+use crate::font::FontWeight;
+use crate::length::DEFAULT_LINEWIDTH_PT;
+use crate::palette::ThemeColor;
 
 /// How a raster image fits its target box. Also the `"fit"` channel's
 /// value type on the consumer's image geom — one vocabulary shared by
@@ -55,8 +56,9 @@ pub const DEFAULT_POINT_SHAPE: &str = "circle";
 pub const DEFAULT_MARKER_OUTLINE_PT: f64 = 0.5;
 /// Draw-time fallback for [`TextDefaults::size_pt`].
 pub const DEFAULT_TEXT_GEOM_SIZE_PT: f64 = 12.0;
-/// Draw-time fallback for the `weight` fields.
-pub const DEFAULT_GEOM_FONT_WEIGHT: u16 = 400;
+/// Draw-time fallback for the `weight` fields: regular weight, as a
+/// raw CSS weight to match the geom weight channels.
+pub const DEFAULT_GEOM_FONT_WEIGHT: u16 = FontWeight::REGULAR.0;
 /// Draw-time fallback for the `anchor_x` / `anchor_y` fields (0 =
 /// left / top, 0.5 = center, 1 = right / bottom).
 pub const DEFAULT_GEOM_ANCHOR: f64 = 0.5;
@@ -371,9 +373,9 @@ pub struct TextDefaults {
     /// channel is bound. Has no effect unless `text_stroke` resolves
     /// to a colour. `None` reads [`DEFAULT_LINEWIDTH_PT`].
     pub text_linewidth_pt: Option<f64>,
-    /// Interpret each row's `"text"` value as marquee-flavoured
-    /// markdown (`**bold**`, `{.red x}`, headings, lists, blockquotes,
-    /// …) and shape as a [`RichTextRun`](crate::rich::RichTextRun)
+    /// Interpret each row's `"text"` value as markdown-flavoured
+    /// rich text (`**bold**`, `{.red x}`, headings, lists, blockquotes,
+    /// …) and shape as a rich-text run
     /// when no `"markdown"` channel is bound. Off by default so
     /// existing labels render unchanged.
     pub markdown: bool,
@@ -500,9 +502,8 @@ pub struct TextFitDefaults {
     /// Default per-glyph outline thickness in pt. `None` reads
     /// [`DEFAULT_LINEWIDTH_PT`].
     pub text_linewidth_pt: Option<f64>,
-    /// Interpret each row's `"text"` value as marquee-flavoured markdown
-    /// and shape it as a
-    /// [`RichTextRun`](crate::rich::RichTextRun) when no
+    /// Interpret each row's `"text"` value as markdown-flavoured rich
+    /// text and shape it as a rich-text run when no
     /// `"markdown"` channel is bound. See [`TextDefaults::markdown`];
     /// a fitted label is the one text geom where rich text loses
     /// nothing, since a rect is the shape it lays out for.
@@ -982,7 +983,7 @@ impl GeomThemePart {
     }
 }
 
-impl super::element::SparsePart for GeomThemePart {
+impl super::element::MergeOver for GeomThemePart {
     fn merged_over(&self, base: &Self) -> Self {
         GeomThemePart::merged_over(self, base)
     }

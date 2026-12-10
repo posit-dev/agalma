@@ -8,13 +8,11 @@
 //! `Option<>` — used to express partial overrides for one plot, table
 //! or composition.
 
-use std::sync::Arc;
-
 use super::element::{AlignTo, Element, LineElement, RectElement, TextElement};
 use super::plot::PlotTheme;
 use super::table::TableTheme;
-use crate::style::{Length, LengthAnchors, Margin, MarginPart};
-use crate::style::{Palette, PalettePart};
+use crate::length::{Length, LengthAnchors, Margin, MarginPart, DEFAULT_TEXT_SIZE_PT};
+use crate::palette::{Palette, PalettePart};
 use zygos::Locale;
 
 impl LengthAnchors {
@@ -28,18 +26,18 @@ impl LengthAnchors {
         let text_size_pt = theme
             .text
             .size_pt
-            .unwrap_or(Length::Abs(crate::style::DEFAULT_TEXT_SIZE_PT))
-            .resolve(crate::style::DEFAULT_TEXT_SIZE_PT, LengthAnchors::DEFAULT);
+            .unwrap_or(Length::Abs(crate::length::DEFAULT_TEXT_SIZE_PT))
+            .resolve(crate::length::DEFAULT_TEXT_SIZE_PT, LengthAnchors::DEFAULT);
         let text_lineheight_pt = theme
             .text
             .lineheight
-            .unwrap_or(Length::Rel(crate::style::DEFAULT_TEXT_LINEHEIGHT))
+            .unwrap_or(Length::Rel(crate::length::DEFAULT_TEXT_LINEHEIGHT))
             .resolve(text_size_pt, LengthAnchors::DEFAULT);
         let line_width_pt = theme
             .line
             .linewidth_pt
-            .unwrap_or(Length::Abs(crate::style::DEFAULT_LINEWIDTH_PT))
-            .resolve(crate::style::DEFAULT_LINEWIDTH_PT, LengthAnchors::DEFAULT);
+            .unwrap_or(Length::Abs(crate::length::DEFAULT_LINEWIDTH_PT))
+            .resolve(crate::length::DEFAULT_LINEWIDTH_PT, LengthAnchors::DEFAULT);
         Self {
             text_size_pt,
             text_lineheight_pt,
@@ -50,7 +48,7 @@ impl LengthAnchors {
 
 /// ggplot2's `half_line = base_size / 2` — the primary spacing unit of
 /// the built-in themes (patch padding, title margins, strip padding).
-pub(crate) const HALF_LINE_PT: f64 = super::element::DEFAULT_TEXT_SIZE_PT / 2.0;
+pub(crate) const HALF_LINE_PT: f64 = DEFAULT_TEXT_SIZE_PT / 2.0;
 
 /// The full theme.
 #[derive(Debug, Clone, PartialEq)]
@@ -136,7 +134,7 @@ impl Default for Theme {
     /// Defaults mirror ggplot2's `theme_gray()`:
     /// - 11pt base text, black on white.
     /// - White plot background, no border. 5.5pt inner padding
-    ///   (ggplot2's `plot.margin` — *padding* in hephaestus
+    ///   (ggplot2's `plot.margin` — *padding* in this crate's
     ///   terminology, since [`Self::margin`] is the
     ///   composition gap *outside* the background).
     /// - Bold `rel(1.2)` title left-aligned; left-aligned subtitle;
@@ -145,9 +143,11 @@ impl Default for Theme {
     ///   the rest of the `theme_gray` chrome; the table matches the
     ///   panel look.
     fn default() -> Self {
-        use super::element::{text_concrete_defaults, HAlign, VAlign};
-        use super::font::{FontSpec, FontWeight};
-        use crate::style::Length;
+        use super::element::text_concrete_defaults;
+        use super::font::FontSpec;
+        use crate::font::FontWeight;
+        use crate::length::Length;
+        use crate::style::{HAlign, VAlign};
 
         let palette = Palette::default();
 
@@ -224,7 +224,7 @@ impl Default for Theme {
             // suppressed by zero linewidth — the chrome renderer
             // short-circuits when linewidth resolves to 0.
             background: Element::Set(RectElement {
-                fill: Some(crate::style::ThemeColor::Paper),
+                fill: Some(crate::palette::ThemeColor::Paper),
                 color: None,
                 linewidth_pt: Some(Length::Abs(0.0)),
                 ..RectElement::default()
@@ -281,7 +281,7 @@ impl Theme {
             plot: PlotTheme::null(),
             table: TableTheme::null(),
             locale: Locale::default(),
-            // Empty, not the marquee-parity default: a `complete:
+            // Empty, not the default sheet: a `complete:
             // true` document's rendering must depend on the file
             // alone, so rich selectors read the shaper's defaults.
             rich_text: std::sync::Arc::new(crate::rich::RichTextStyleSheet::empty()),
@@ -505,7 +505,3 @@ fn merge_rich(
         (Some(o), None) => Some(o.clone()),
     }
 }
-
-/// `Arc<Theme>` is the standard shape for the orchestrator's
-/// theme handle — cheap clone, read-only at draw time.
-pub type SharedTheme = Arc<Theme>;

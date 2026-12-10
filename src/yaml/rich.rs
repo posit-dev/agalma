@@ -10,9 +10,10 @@ use serde_yaml::Value;
 use super::error::{Result, ThemeYamlError};
 use super::scalar;
 use super::value::{self, as_f64, as_str, Map};
+use super::words;
+use crate::font::FontFeature;
 use crate::rich::length::{FieldSet, LengthSpec, RichMargin, StyleField};
-use crate::rich::{Direction, RichTextSheetBase, RichTextSheetPart, StyleDelta};
-use crate::style::FontFeatureSetting;
+use crate::rich::{RichTextSheetBase, RichTextSheetPart, StyleDelta};
 use crate::theme::{Palette, ThemePart};
 
 /// The `rich_text` block: `base: inherit | default | empty` and a
@@ -29,17 +30,9 @@ pub(crate) fn parse_rich_text(
     let mut map = Map::track("rich_text", value)?;
     let base = match map.take("base")? {
         None => RichTextSheetBase::Inherit,
-        Some(v) => match as_str(v, "rich_text.base")? {
-            "inherit" => RichTextSheetBase::Inherit,
-            "default" => RichTextSheetBase::Default,
-            "empty" => RichTextSheetBase::Empty,
-            other => {
-                return Err(ThemeYamlError::at(
-                    "rich_text.base",
-                    format!("unknown base `{other}` (expected inherit, default or empty)"),
-                ))
-            }
-        },
+        Some(v) => scalar::word_in(v, "rich_text.base", words::SHEET_BASE_WORDS, |other| {
+            format!("unknown base `{other}` (expected inherit, default or empty)")
+        })?,
     };
     let mut entries: std::collections::HashMap<String, Option<StyleDelta>> =
         std::collections::HashMap::new();
@@ -115,7 +108,7 @@ fn parse_style_delta(
         delta.weight = Some(scalar::parse_weight(v, &format!("{path}.weight"))?);
     }
     if let Some(v) = map.take("italic")? {
-        delta.italic = Some(scalar::parse_bool(v, &format!("{path}.italic"))?);
+        delta.italic = Some(value::as_bool(v, &format!("{path}.italic"))?);
     }
     if let Some(v) = map.take("width")? {
         delta.width = Some(as_f64(v, &format!("{path}.width"))? as f32);
@@ -136,10 +129,10 @@ fn parse_style_delta(
         delta.tracking = Some(as_f64(v, &format!("{path}.tracking"))? as f32);
     }
     if let Some(v) = map.take("underline")? {
-        delta.underline = Some(scalar::parse_bool(v, &format!("{path}.underline"))?);
+        delta.underline = Some(value::as_bool(v, &format!("{path}.underline"))?);
     }
     if let Some(v) = map.take("strikethrough")? {
-        delta.strikethrough = Some(scalar::parse_bool(v, &format!("{path}.strikethrough"))?);
+        delta.strikethrough = Some(value::as_bool(v, &format!("{path}.strikethrough"))?);
     }
     if let Some(v) = map.take("baseline")? {
         delta.baseline = Some(scalar::parse_length_spec(v, &format!("{path}.baseline"))?);
@@ -178,16 +171,16 @@ fn parse_style_delta(
                 ));
             }
             let value = match fv {
-                Value::Bool(b) => u16::from(*b),
+                Value::Bool(b) => u32::from(*b),
                 Value::Number(_) => {
                     let v = value::as_f64(fv, &format!("{p}.{name}"))?;
-                    if v.fract() != 0.0 || v < 0.0 || v > u16::MAX as f64 {
+                    if v.fract() != 0.0 || v < 0.0 || v > u32::MAX as f64 {
                         return Err(ThemeYamlError::at(
                             format!("{p}.{name}"),
-                            "feature values are integers in 0..=65535",
+                            "feature values are integers in 0..=4294967295",
                         ));
                     }
-                    v as u16
+                    v as u32
                 }
                 _ => {
                     return Err(ThemeYamlError::at(
@@ -196,10 +189,10 @@ fn parse_style_delta(
                     ))
                 }
             };
-            features.push(FontFeatureSetting {
-                tag: [bytes[0], bytes[1], bytes[2], bytes[3]],
+            features.push(FontFeature::new(
+                [bytes[0], bytes[1], bytes[2], bytes[3]],
                 value,
-            });
+            ));
         }
         delta.features = Some(features);
     }
@@ -213,17 +206,12 @@ fn parse_style_delta(
         delta.align = Some(scalar::parse_halign(v, &format!("{path}.align"))?);
     }
     if let Some(v) = map.take("text_direction")? {
-        delta.text_direction = Some(match as_str(v, &format!("{path}.text_direction"))? {
-            "auto" => Direction::Auto,
-            "ltr" => Direction::Ltr,
-            "rtl" => Direction::Rtl,
-            other => {
-                return Err(ThemeYamlError::at(
-                    format!("{path}.text_direction"),
-                    format!("unknown direction `{other}` (expected auto, ltr or rtl)"),
-                ))
-            }
-        });
+        delta.text_direction = Some(scalar::word_in(
+            v,
+            &format!("{path}.text_direction"),
+            words::TEXT_DIRECTION_WORDS,
+            |other| format!("unknown direction `{other}` (expected auto, ltr or rtl)"),
+        )?);
     }
     if let Some(v) = map.take("indent")? {
         delta.indent = Some(scalar::parse_length_spec(v, &format!("{path}.indent"))?);
@@ -307,7 +295,7 @@ fn parse_style_delta(
 /// A concrete `RichMargin` from sparse sides, filling unset sides
 /// from `base` (zero when `None`).
 fn fold_sides(sides: [Option<LengthSpec>; 4], base: Option<RichMargin>) -> RichMargin {
-    let base = base.unwrap_or(RichMargin::ZERO);
+    let base = base.unwrap_or_default();
     RichMargin::new(
         sides[0].unwrap_or(base.top),
         sides[1].unwrap_or(base.right),
@@ -318,34 +306,7 @@ fn fold_sides(sides: [Option<LengthSpec>; 4], base: Option<RichMargin>) -> RichM
 
 /// A `skip_inherit` field name.
 fn parse_style_field(value: &Value, path: &str) -> Result<StyleField> {
-    let name = as_str(value, path)?;
-    match name {
-        "family" => Ok(StyleField::Family),
-        "weight" => Ok(StyleField::Weight),
-        "italic" => Ok(StyleField::Italic),
-        "width" => Ok(StyleField::Width),
-        "size" => Ok(StyleField::Size),
-        "color" => Ok(StyleField::Color),
-        "tracking" => Ok(StyleField::Tracking),
-        "underline" => Ok(StyleField::Underline),
-        "strikethrough" => Ok(StyleField::Strikethrough),
-        "baseline" => Ok(StyleField::Baseline),
-        "text_stroke" => Ok(StyleField::TextStroke),
-        "text_stroke_width" => Ok(StyleField::TextStrokeWidth),
-        "lineheight" => Ok(StyleField::LineHeight),
-        "align" => Ok(StyleField::Align),
-        "indent" => Ok(StyleField::Indent),
-        "hanging" => Ok(StyleField::Hanging),
-        "margin" => Ok(StyleField::Margin),
-        "padding" => Ok(StyleField::Padding),
-        "background" => Ok(StyleField::Background),
-        "border_color" => Ok(StyleField::BorderColor),
-        "border_width" => Ok(StyleField::BorderWidth),
-        "border_radius" => Ok(StyleField::BorderRadius),
-        "bullet" => Ok(StyleField::Bullet),
-        _ => Err(ThemeYamlError::at(
-            path,
-            format!("unknown style field `{name}`"),
-        )),
-    }
+    scalar::word_in(value, path, words::STYLE_FIELD_WORDS, |name| {
+        format!("unknown style field `{name}`")
+    })
 }
