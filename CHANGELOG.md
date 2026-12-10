@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Breaking: `GeomTheme` collapses to four mark archetypes.** The theme now owns defaults for `point`, `line`, `polygon` and `text` only — not the consumer's geom inventory. Removed the per-geom entries (`segment`, `bspline`, `s9`, `catmull_rom`, `rect`, `ellipse`, `wedge`, the `ribbon_*` and `polygon_*` families) and the `text_fit` / `text_path` / `image` defaults wholesale, along with `ImageDefaults`, `ImageFit`, `TextFitDefaults`, `TextPathDefaults` and their parts, and the `DEFAULT_MIN_FONT_PT` / `DEFAULT_MAX_FONT_PT` / `DEFAULT_TEXT_PATH_ANCHOR_X` / `DEFAULT_IMAGE_OPACITY` constants (consumers keep those locally). `marker_outline_pt` moved into `PointDefaults`. `style::Sampling`
 is removed too — the theme's image defaults were the only thing

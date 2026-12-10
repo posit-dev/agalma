@@ -1,6 +1,6 @@
 [package]
 name = "agalma"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.86"
 description = "Theming vocabulary and theme structures for data visualization: lengths, palettes, element cascades, and a YAML theme format."
