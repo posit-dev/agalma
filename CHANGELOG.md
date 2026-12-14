@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+All notable changes to this project will be documented in this file.
 
-- New `filter` module: the W3C Filter Effects vocabulary as pure
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.1] - 2026-12-14
+
+### Added
+
+- **New `filter` module.** The W3C Filter Effects vocabulary as pure
   styling data — every `fe*` primitive (blur, drop shadow, offset,
   flood, color matrix, component transfer, convolution, morphology,
   turbulence, displacement map, tile, image, blend, composite, and
@@ -18,16 +27,17 @@
   honor a subset and degrade the rest with a warning.
   `FilterPrimitive::Unknown` is the forward-compat slot: a reader
   carries what it cannot interpret, raw, and re-emits it untouched.
-- `TextElement`, `LineElement` and `RectElement` (and their parts,
-  clear enums, cascades and merges) gain a `filter: Option<Filter>`
-  field. In YAML, `filter` accepts a call form (`blur(4pt)`,
+- **`filter` fields on the theme elements.** `TextElement`,
+  `LineElement` and `RectElement` (and their parts, clear enums,
+  cascades and merges) gain a `filter: Option<Filter>` field. In
+  YAML, `filter` accepts a call form (`blur(4pt)`,
   `shadow(6pt, 10pt, 8pt, ink)`, the color functions), a named-key
   form (`drop-shadow: {dx, dy, std_dev, color}`, and the structured
   spellings for every primitive), and a graph form (a sequence of
   nodes with `in:` / `as:` wiring, or `{nodes: [...], out: name}`
   when the output is a named node), and resets with `filter: null`
   like any other element field.
-- The rich-text style vocabulary takes filters too: `StyleDelta` and
+- **Filters in the rich-text style vocabulary.** `StyleDelta` and
   `ResolvedStyle` gain a `filter` field — the same grammar as the
   element fields — applied to whatever the selector paints: a
   block's drawn box (background, border and text together, so a
@@ -39,19 +49,38 @@
   the inline cascade for its own content, so a block's filter never
   applies twice.
 
-## 0.2.0
+## [0.2.0] - 2026-12-10
 
-- **Breaking: `GeomTheme` collapses to four mark archetypes.** The theme now owns defaults for `point`, `line`, `polygon` and `text` only — not the consumer's geom inventory. Removed the per-geom entries (`segment`, `bspline`, `s9`, `catmull_rom`, `rect`, `ellipse`, `wedge`, the `ribbon_*` and `polygon_*` families) and the `text_fit` / `text_path` / `image` defaults wholesale, along with `ImageDefaults`, `ImageFit`, `TextFitDefaults`, `TextPathDefaults` and their parts, and the `DEFAULT_MIN_FONT_PT` / `DEFAULT_MAX_FONT_PT` / `DEFAULT_TEXT_PATH_ANCHOR_X` / `DEFAULT_IMAGE_OPACITY` constants (consumers keep those locally). `marker_outline_pt` moved into `PointDefaults`. `style::Sampling`
-is removed too — the theme's image defaults were the only thing
-naming it, and a consumer's image geom owns its own sampling
-vocabulary. `TextDefaults.weight` grows into `TextDefaults.font`, a
-full `FontSpec` (family chain, weight, width, style, OpenType
-`features`, variable-font `variations`) — the same vocabulary
-`TextElement` carries — so a theme can pin the text geom's complete
-font selection; in YAML, `plot.geom.text.weight` moves under
-`plot.geom.text.font`. In YAML, `plot.geom` accepts only the four archetype keys, with `marker_outline` nested under `point:`; the old keys are unknown-key load errors. A consumer maps each of its drawing primitives onto one archetype (a stroke-only spline reads `line`; a filled ribbon reads `polygon`) and keeps any finer-grained defaults of its own outside the theme.
+### Changed
 
-- Backdrop-dependent theme colours: `ThemeColor::Contrast(a, b)`
+- **Breaking: `GeomTheme` collapses to four mark archetypes.** The
+  theme now owns defaults for `point`, `line`, `polygon` and `text`
+  only — not the consumer's geom inventory. Removed the per-geom
+  entries (`segment`, `bspline`, `s9`, `catmull_rom`, `rect`,
+  `ellipse`, `wedge`, the `ribbon_*` and `polygon_*` families) and
+  the `text_fit` / `text_path` / `image` defaults wholesale, along
+  with `ImageDefaults`, `ImageFit`, `TextFitDefaults`,
+  `TextPathDefaults` and their parts, and the `DEFAULT_MIN_FONT_PT` /
+  `DEFAULT_MAX_FONT_PT` / `DEFAULT_TEXT_PATH_ANCHOR_X` /
+  `DEFAULT_IMAGE_OPACITY` constants (consumers keep those locally).
+  `marker_outline_pt` moved into `PointDefaults`. `style::Sampling`
+  is removed too — the theme's image defaults were the only thing
+  naming it, and a consumer's image geom owns its own sampling
+  vocabulary. `TextDefaults.weight` grows into `TextDefaults.font`, a
+  full `FontSpec` (family chain, weight, width, style, OpenType
+  `features`, variable-font `variations`) — the same vocabulary
+  `TextElement` carries — so a theme can pin the text geom's complete
+  font selection; in YAML, `plot.geom.text.weight` moves under
+  `plot.geom.text.font`. In YAML, `plot.geom` accepts only the four
+  archetype keys, with `marker_outline` nested under `point:`; the
+  old keys are unknown-key load errors. A consumer maps each of its
+  drawing primitives onto one archetype (a stroke-only spline reads
+  `line`; a filled ribbon reads `polygon`) and keeps any
+  finer-grained defaults of its own outside the theme.
+
+### Added
+
+- **Backdrop-dependent theme colours.** `ThemeColor::Contrast(a, b)`
   resolves to whichever of `a` / `b` contrasts more strongly with the
   background it is resolved against — the larger absolute Oklab
   lightness difference wins — so text can stay legible across a scaled
@@ -64,7 +93,7 @@ font selection; in YAML, `plot.geom.text.weight` moves under
   text geom's `fill`, and the default `TableTheme`'s text colours —
   are now `contrast(ink, paper)` instead of plain `ink`, unchanged on
   a paper backdrop but flipping to paper over a dark fill.
-- New `brand` feature: `Brand::from_yaml_str` / `from_yaml_file` parse
+- **New `brand` feature.** `Brand::from_yaml_str` / `from_yaml_file` parse
   a `_brand.yml` document, and `theme()` / `theme_dark()` /
   `theme_part(mode)` synthesise a theme from it. Brand colors become
   palette anchors and named colors; `typography` lands on the root
@@ -72,7 +101,7 @@ font selection; in YAML, `plot.geom.text.weight` moves under
   selectors. The `typography.fonts` source list is parsed and exposed
   as `Brand::fonts` for consumers to register faces.
 
-## 0.1.0
+## [0.1.0] - 2026-12-10
 
 Initial release. The styling vocabulary (`Length` / `Margin`,
 `Palette` / `ThemeColor`, alignment and font-description types), the
