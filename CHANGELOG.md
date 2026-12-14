@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+- New `filter` module: the W3C Filter Effects vocabulary as pure
+  styling data — every `fe*` primitive (blur, drop shadow, offset,
+  flood, color matrix, component transfer, convolution, morphology,
+  turbulence, displacement map, tile, image, blend, composite, and
+  the two lighting primitives), the beyond-SVG glow effects
+  (`DropShadowOnly`, spelling a zero offset as a `glow`, and
+  `InnerGlow` for consumers with a known silhouette), the CSS color
+  functions
+  (`brightness`, `contrast`, `grayscale`, `hue-rotate`, `invert`,
+  `opacity`, `saturate`, `sepia`), and `FilterGraph` with named
+  `Reference` inputs. Spatial parameters are `Length`s and colors
+  are `ThemeColor`s, resolved by the consumer at draw time; the
+  vocabulary is deliberately richer than any renderer — consumers
+  honor a subset and degrade the rest with a warning.
+  `FilterPrimitive::Unknown` is the forward-compat slot: a reader
+  carries what it cannot interpret, raw, and re-emits it untouched.
+- `TextElement`, `LineElement` and `RectElement` (and their parts,
+  clear enums, cascades and merges) gain a `filter: Option<Filter>`
+  field. In YAML, `filter` accepts a call form (`blur(4pt)`,
+  `shadow(6pt, 10pt, 8pt, ink)`, the color functions), a named-key
+  form (`drop-shadow: {dx, dy, std_dev, color}`, and the structured
+  spellings for every primitive), and a graph form (a sequence of
+  nodes with `in:` / `as:` wiring, or `{nodes: [...], out: name}`
+  when the output is a named node), and resets with `filter: null`
+  like any other element field.
+- The rich-text style vocabulary takes filters too: `StyleDelta` and
+  `ResolvedStyle` gain a `filter` field — the same grammar as the
+  element fields — applied to whatever the selector paints: a
+  block's drawn box (background, border and text together, so a
+  `code_block` or callout can carry a drop shadow) or an inline
+  span's own glyph runs (a `.censored` class blurring its content).
+  Span filters ask more of the renderer, so a consumer may honor
+  block filters first and degrade span ones with a warning.
+  `ResolvedStyle::for_inline` strips the field when a block seeds
+  the inline cascade for its own content, so a block's filter never
+  applies twice.
+
 ## 0.2.0
 
 - **Breaking: `GeomTheme` collapses to four mark archetypes.** The theme now owns defaults for `point`, `line`, `polygon` and `text` only — not the consumer's geom inventory. Removed the per-geom entries (`segment`, `bspline`, `s9`, `catmull_rom`, `rect`, `ellipse`, `wedge`, the `ribbon_*` and `polygon_*` families) and the `text_fit` / `text_path` / `image` defaults wholesale, along with `ImageDefaults`, `ImageFit`, `TextFitDefaults`, `TextPathDefaults` and their parts, and the `DEFAULT_MIN_FONT_PT` / `DEFAULT_MAX_FONT_PT` / `DEFAULT_TEXT_PATH_ANCHOR_X` / `DEFAULT_IMAGE_OPACITY` constants (consumers keep those locally). `marker_outline_pt` moved into `PointDefaults`. `style::Sampling`

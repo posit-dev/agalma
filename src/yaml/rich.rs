@@ -253,6 +253,13 @@ fn parse_style_delta(
     if let Some(v) = map.take("border_type")? {
         delta.border_type = Some(scalar::parse_linetype(v, &format!("{path}.border_type"))?);
     }
+    if let Some(v) = map.take("filter")? {
+        delta.filter = Some(super::filter::parse_filter(
+            v,
+            palette,
+            &format!("{path}.filter"),
+        )?);
+    }
     if let Some(v) = map.take("bullet")? {
         let p = format!("{path}.bullet");
         let Value::Sequence(items) = v else {

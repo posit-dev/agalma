@@ -7,6 +7,7 @@
 use serde_yaml::Value;
 
 use super::error::{Result, ThemeYamlError};
+use super::filter as filter_yaml;
 use super::scalar;
 use super::value::{self, Map, Taken};
 use crate::style::LinetypeStep;
@@ -68,6 +69,7 @@ impl IntoPart for TextElement {
                 "text_stroke" => TextElementClear::TextStroke,
                 "text_linewidth" => TextElementClear::TextLinewidth,
                 "markdown" => TextElementClear::Markdown,
+                "filter" => TextElementClear::Filter,
                 _ => unreachable!("the parser records only these keys"),
             })
             .collect();
@@ -94,6 +96,7 @@ impl IntoPart for LineElement {
                 "style" => LineElementClear::Style,
                 "cap" => LineElementClear::Cap,
                 "join" => LineElementClear::Join,
+                "filter" => LineElementClear::Filter,
                 _ => unreachable!("the parser records only these keys"),
             })
             .collect();
@@ -113,6 +116,7 @@ impl IntoPart for RectElement {
                 "linetype" => RectElementClear::Linetype,
                 "style" => RectElementClear::Style,
                 "corner_radius" => RectElementClear::CornerRadius,
+                "filter" => RectElementClear::Filter,
                 _ => unreachable!("the parser records only these keys"),
             })
             .collect();
@@ -275,6 +279,11 @@ pub(crate) fn parse_text_element(
     if let Some(x) = take(map, &mut resets, path, "markdown", value::as_bool)? {
         text.markdown = Some(x);
     }
+    if let Some(x) = take(map, &mut resets, path, "filter", |v, p| {
+        filter_yaml::parse_filter(v, palette, p)
+    })? {
+        text.filter = Some(x);
+    }
     map.finish()?;
     Ok(Sparse::new(text, resets, font_resets))
 }
@@ -304,6 +313,11 @@ pub(crate) fn parse_line_element(
     }
     if let Some(x) = take(map, &mut resets, path, "join", scalar::parse_join)? {
         line.join = Some(x);
+    }
+    if let Some(x) = take(map, &mut resets, path, "filter", |v, p| {
+        filter_yaml::parse_filter(v, palette, p)
+    })? {
+        line.filter = Some(x);
     }
     map.finish()?;
     Ok(Sparse::new(line, resets, Vec::new()))
@@ -560,6 +574,11 @@ pub(crate) fn parse_rect_element(
             )?;
         }
         sides_map.finish()?;
+    }
+    if let Some(x) = take(map, &mut resets, path, "filter", |v, p| {
+        filter_yaml::parse_filter(v, palette, p)
+    })? {
+        rect.filter = Some(x);
     }
     sides.apply(&mut rect);
     map.finish()?;

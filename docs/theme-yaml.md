@@ -591,15 +591,94 @@ font:
 Each field cascades independently, as in `FontSpec::cascade`;
 `features` / `variations` merge per tag.
 
+### Filter
+
+`TextElement`, `LineElement` and `RectElement` all take a `filter`
+field naming a filter effect from the crate's `filter` vocabulary —
+the W3C Filter Effects set as pure styling data. A renderer honors
+the primitives it can and degrades the rest with a warning, so a
+theme may name effects any given consumer cannot draw. Three
+spellings, mirroring the format's other micro-grammars:
+
+- **Call form** (a scalar): `filter: blur(4pt)`,
+  `filter: shadow(6pt, 10pt, 8pt, ink)` (`drop-shadow` is a synonym),
+  `filter: glow(4pt, ink)`,
+  `filter: inner-glow(2pt, 4pt, accent)`, and the CSS color functions
+  — `brightness(1.2)`, `contrast(1.1)`,
+  `grayscale(0.8)` (also `greyscale`), `hue-rotate(45)`,
+  `invert(1)`, `opacity(0.5)`, `saturate(1.4)`, `sepia(0.8)`. Each
+  takes one bare number: a fraction for the rest, degrees for
+  `hue-rotate` (no unit suffix, unlike CSS).
+- **Named-key form** (a one-key mapping): `filter: { blur: 4pt }`,
+  or a structured primitive —
+  `filter: { drop-shadow: { dx: 6pt, dy: 10pt, std_dev: 8pt, color: ink } }`.
+  `shadow` also takes a four-item list, `[dx, dy, std_dev, color]`.
+- **Graph form** (a sequence): each item is a named-key node plus
+  optional `in:` (what the node reads) and `as:` (the name later
+  nodes can reference):
+
+  ```yaml
+  filter:
+    - blur: 4pt
+      in: source-alpha
+      as: blurred
+    - composite: { operator: over, in2: blurred }
+      in: source-graphic
+  ```
+
+  `in:` defaults to the previous node's output; the last node is the
+  filter's output. A graph whose output is a named node spells as a
+  mapping: `filter: { nodes: [...], out: blurred }`.
+
+Spatial parameters are lengths; colors are palette expressions.
+The structured primitives and their keys:
+
+| Key | Parameters (defaults) |
+|---|---|
+| `blur` | a length — the blur's σ |
+| `shadow` / `drop-shadow` | `dx`, `dy` (0), `std_dev` (required), `color` (`ink`) |
+| `drop-shadow-only` | the shadow's parameters, as `shadow` — but the source is not composited back on top |
+| `glow` | `std_dev` (required), `color` (`ink`) — a zero-offset `drop-shadow-only` |
+| `inner-glow` | `width` (required), `std_dev` (required), `color` (`ink`) — not SVG; consumers compose it where a silhouette is known |
+| `offset` | `dx`, `dy` (0) |
+| `flood` | a color |
+| `color-matrix` | a flat list of 20 numbers (4×5, row-major) |
+| `component-transfer` | `r`, `g`, `b`, `a`, each `identity`, a table list, `{ linear: [slope, intercept] }`, or `{ gamma: [amplitude, exponent, offset] }` |
+| `convolve-matrix` | `order: [columns, rows]` (`[3, 3]`), `kernel` (required, must match `order`), `divisor`, `bias` (0) |
+| `morphology` | `operator: dilate \| erode`, `radius` (required) |
+| `turbulence` | `kind: fractal-noise \| turbulence`, `base_frequency: [x, y]` (`[0, 0]`), `num_octaves` (1), `seed` (0) |
+| `displacement-map` | `in2` (`source-graphic`), `scale` (0), `x-channel`, `y-channel` (`r`/`g`/`b`/`a`, default `a`) |
+| `tile` | none (`tile: {}`) |
+| `image` | an href string |
+| `blend` | `mode` (the CSS blend-mode keywords), `in2` |
+| `composite` | `operator: over \| in \| out \| atop \| xor`, or `arithmetic` with `k: [k1, k2, k3, k4]`; `in2` |
+| `diffuse-lighting` | `surface_scale` (1), `diffuse_constant` (1), `light` |
+| `specular-lighting` | `surface_scale` (1), `specular_constant` (1), `specular_exponent` (1), `light` |
+
+A `light` is `{ distant: [azimuth, elevation] }` (the default, at
+`[45, 45]`), `{ point: [x, y, z] }`, or
+`{ spot: { x, y, z, points_at: [x, y, z], specular_exponent, limiting_cone_angle } }`.
+
+`in:` / `in2:` take `source-graphic`, `source-alpha`, `previous`,
+or the name of an earlier node.
+
+The forward-compat slot: `unknown: { tag: N, payload: [bytes] }`
+carries a primitive this build does not know, round-tripped
+untouched and treated as unsupported by renderers. Authors never
+write it by hand; it exists so a theme written by a newer version
+survives a load/save cycle here.
+
 ### Line and rect elements
 
-`LineElement`: `color`, `width`, `linetype`, `style`, `cap`, `join`.
+`LineElement`: `color`, `width`, `linetype`, `style`, `cap`, `join`,
+`filter`.
 
 `linetype` accepts the named patterns (`solid`, `dashed`, `dotted`,
 `dashdot`) or an inline step list: `[4pt, 2pt]` for plain dashes, or
 `[{ dash: 4pt }, { dot: 1pt }]` mapping to `LinetypeStep` entries.
 
-`RectElement` adds `fill` and `corner_radius`, plus per-side border
+`RectElement` adds `fill` and `corner_radius` (and takes `filter`
+too), plus per-side border
 overrides for its four `[top, right, bottom, left]` arrays, under a
 `sides` key (named to stay out of the way of the `border` element
 slots, as in `panel.border`):
@@ -1192,7 +1271,12 @@ Block level: `lineheight`, `align`, `text_direction`
 `background`, `border_color`, `border_width`, `border_radius`,
 `border_type` (a linetype), `bullet` (a list of marker strings,
 indexed by nesting depth and cycling; `[]` suppresses the bullet at
-every depth, `[""]` at one depth), `skip_inherit` (a list of field
+every depth, `[""]` at one depth), `filter` (the [filter
+grammar](#filter) — on a block, applied to the block's drawn box,
+background, border and text together; on an inline span, to the
+span's own glyph runs, which a renderer may honor later and degrade
+meanwhile. A drop shadow under a `code_block`, a `.censored` class
+blurring its content), `skip_inherit` (a list of field
 names that read the grandparent instead of the parent:
 `skip_inherit: [size]`).
 

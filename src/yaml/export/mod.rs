@@ -35,6 +35,7 @@
 
 mod axis;
 mod element;
+pub(super) mod filter;
 mod geom;
 mod legend;
 mod palette;

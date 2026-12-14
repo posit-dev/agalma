@@ -95,6 +95,12 @@ pub(super) fn emit_text_element(w: &mut Emitter, el: &TextElement, base: &TextEl
         |l| fmt_length(*l),
     );
     w.opt_field("markdown", &el.markdown, &base.markdown, |b| b.to_string());
+    w.opt_field(
+        "filter",
+        &el.filter,
+        &base.filter,
+        super::filter::filter_str,
+    );
 }
 
 /// A `LineElement` map's entries.
@@ -117,6 +123,12 @@ pub(super) fn emit_line_element(w: &mut Emitter, el: &LineElement, base: &LineEl
     w.opt_field("join", &el.join, &base.join, |j| {
         words::word(words::JOIN_WORDS, j).to_string()
     });
+    w.opt_field(
+        "filter",
+        &el.filter,
+        &base.filter,
+        super::filter::filter_str,
+    );
 }
 
 /// A `RectElement` map's entries, including the per-side `sides`
@@ -151,6 +163,12 @@ pub(super) fn emit_rect_element(w: &mut Emitter, el: &RectElement, base: &RectEl
     if sides_differ {
         emit_sides_block(w, el);
     }
+    w.opt_field(
+        "filter",
+        &el.filter,
+        &base.filter,
+        super::filter::filter_str,
+    );
 }
 
 /// The `sides` block of a `RectElement`: per-side maps for the

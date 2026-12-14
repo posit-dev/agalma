@@ -17,6 +17,7 @@
 
 use std::sync::Arc;
 
+use crate::filter::Filter;
 use crate::style::LinetypeStep;
 use kurbo::{Cap, Join};
 
@@ -236,6 +237,10 @@ pub struct TextElement {
     /// a glyph-outline surface. Chrome renderers fall back to plain
     /// text when an outline is needed on the same slot.
     pub markdown: Option<bool>,
+    /// Filter effect applied to the drawn element (see
+    /// [`crate::filter`]). `None` renders unfiltered. A renderer honors
+    /// the primitives it can and degrades the rest with a warning.
+    pub filter: Option<Filter>,
 }
 
 impl TextElement {
@@ -266,6 +271,7 @@ impl TextElement {
                 .or_else(|| parent.text_stroke.clone()),
             text_linewidth_pt: self.text_linewidth_pt.or(parent.text_linewidth_pt),
             markdown: self.markdown.or(parent.markdown),
+            filter: self.filter.clone().or_else(|| parent.filter.clone()),
         }
     }
 }
@@ -299,6 +305,7 @@ fn build_text_concrete_defaults() -> TextElement {
         text_stroke: None,
         text_linewidth_pt: Some(Length::Abs(DEFAULT_LINEWIDTH_PT)),
         markdown: Some(false),
+        filter: None,
     }
 }
 
@@ -325,6 +332,9 @@ pub struct LineElement {
     pub cap: Option<Cap>,
     /// Line join.
     pub join: Option<Join>,
+    /// Filter effect applied to the stroked line (see [`crate::filter`]).
+    /// `None` renders unfiltered.
+    pub filter: Option<Filter>,
 }
 
 /// How a themed line is stroked.
@@ -405,6 +415,7 @@ impl LineElement {
             style: self.style.or(parent.style),
             cap: self.cap.or(parent.cap),
             join: self.join.or(parent.join),
+            filter: self.filter.clone().or_else(|| parent.filter.clone()),
         }
     }
 }
@@ -420,6 +431,7 @@ fn build_line_concrete_defaults() -> LineElement {
         style: Some(LineStyle::Single),
         cap: Some(Cap::Butt),
         join: Some(Join::Miter),
+        filter: None,
     }
 }
 
@@ -473,6 +485,10 @@ pub struct RectElement {
     pub border_styles: Option<[Option<LineStyle>; 4]>,
     /// Corner radius. `Abs(0.0)` = sharp corners.
     pub corner_radius: Option<Length>,
+    /// Filter effect applied to the rect element (see [`crate::filter`]) —
+    /// a drop shadow under a panel is the canonical use. `None` renders
+    /// unfiltered.
+    pub filter: Option<Filter>,
 }
 
 impl RectElement {
@@ -542,6 +558,7 @@ impl RectElement {
                 (None, p) => *p,
             },
             corner_radius: self.corner_radius.or(parent.corner_radius),
+            filter: self.filter.clone().or_else(|| parent.filter.clone()),
         }
     }
 
@@ -604,6 +621,7 @@ fn build_rect_concrete_defaults() -> RectElement {
         border_linetypes: None,
         border_styles: None,
         corner_radius: Some(Length::Abs(0.0)),
+        filter: None,
     }
 }
 
@@ -696,6 +714,8 @@ pub enum TextElementClear {
     TextLinewidth,
     /// `markdown`.
     Markdown,
+    /// `filter`.
+    Filter,
 }
 
 /// A field of [`LineElement`] a [`LineElementPart`] clears back to
@@ -714,6 +734,8 @@ pub enum LineElementClear {
     Cap,
     /// `join`.
     Join,
+    /// `filter`.
+    Filter,
 }
 
 /// A field of [`RectElement`] a [`RectElementPart`] clears back to
@@ -732,6 +754,8 @@ pub enum RectElementClear {
     Style,
     /// `corner_radius`.
     CornerRadius,
+    /// `filter`.
+    Filter,
 }
 
 impl TextElement {
@@ -757,6 +781,7 @@ impl TextElement {
             TextElementClear::TextStroke => self.text_stroke = None,
             TextElementClear::TextLinewidth => self.text_linewidth_pt = None,
             TextElementClear::Markdown => self.markdown = None,
+            TextElementClear::Filter => self.filter = None,
         }
     }
 }
@@ -772,6 +797,7 @@ impl LineElement {
             LineElementClear::Style => self.style = None,
             LineElementClear::Cap => self.cap = None,
             LineElementClear::Join => self.join = None,
+            LineElementClear::Filter => self.filter = None,
         }
     }
 }
@@ -787,6 +813,7 @@ impl RectElement {
             RectElementClear::Linetype => self.linetype = None,
             RectElementClear::Style => self.style = None,
             RectElementClear::CornerRadius => self.corner_radius = None,
+            RectElementClear::Filter => self.filter = None,
         }
     }
 }
@@ -859,6 +886,7 @@ impl MergeOver for TextElementPart {
             TextElementClear::TextStroke => self.value.text_stroke.is_some(),
             TextElementClear::TextLinewidth => self.value.text_linewidth_pt.is_some(),
             TextElementClear::Markdown => self.value.markdown.is_some(),
+            TextElementClear::Filter => self.value.filter.is_some(),
         };
         Self {
             value: self.value.cascade(&base.value),
@@ -910,6 +938,7 @@ impl MergeOver for LineElementPart {
             LineElementClear::Style => self.value.style.is_some(),
             LineElementClear::Cap => self.value.cap.is_some(),
             LineElementClear::Join => self.value.join.is_some(),
+            LineElementClear::Filter => self.value.filter.is_some(),
         };
         Self {
             value: self.value.cascade(&base.value),
@@ -961,6 +990,7 @@ impl MergeOver for RectElementPart {
             RectElementClear::Linetype => self.value.linetype.is_some(),
             RectElementClear::Style => self.value.style.is_some(),
             RectElementClear::CornerRadius => self.value.corner_radius.is_some(),
+            RectElementClear::Filter => self.value.filter.is_some(),
         };
         Self {
             value: self.value.cascade(&base.value),

@@ -253,6 +253,56 @@ pub(crate) const ANCHOR_WORDS: &[(&str, LengthAnchor)] = &[
 pub(crate) const COLOR_SPACE_WORDS: &[(&str, ColorSpace)] =
     &[("srgb", ColorSpace::Srgb), ("oklab", ColorSpace::Oklab)];
 
+/// `morphology:` operators.
+pub(crate) const MORPHOLOGY_WORDS: &[(&str, crate::filter::MorphologyOperator)] = &[
+    ("dilate", crate::filter::MorphologyOperator::Dilate),
+    ("erode", crate::filter::MorphologyOperator::Erode),
+];
+
+/// `turbulence:` kinds.
+pub(crate) const TURBULENCE_WORDS: &[(&str, crate::filter::TurbulenceKind)] = &[
+    ("fractal-noise", crate::filter::TurbulenceKind::FractalNoise),
+    ("turbulence", crate::filter::TurbulenceKind::Turbulence),
+];
+
+/// `blend:` modes, the CSS blend-mode keyword set.
+pub(crate) const BLEND_KEYWORD_WORDS: &[(&str, crate::filter::BlendKeyword)] = &[
+    ("normal", crate::filter::BlendKeyword::Normal),
+    ("multiply", crate::filter::BlendKeyword::Multiply),
+    ("screen", crate::filter::BlendKeyword::Screen),
+    ("overlay", crate::filter::BlendKeyword::Overlay),
+    ("darken", crate::filter::BlendKeyword::Darken),
+    ("lighten", crate::filter::BlendKeyword::Lighten),
+    ("color-dodge", crate::filter::BlendKeyword::ColorDodge),
+    ("color-burn", crate::filter::BlendKeyword::ColorBurn),
+    ("hard-light", crate::filter::BlendKeyword::HardLight),
+    ("soft-light", crate::filter::BlendKeyword::SoftLight),
+    ("difference", crate::filter::BlendKeyword::Difference),
+    ("exclusion", crate::filter::BlendKeyword::Exclusion),
+    ("hue", crate::filter::BlendKeyword::Hue),
+    ("saturation", crate::filter::BlendKeyword::Saturation),
+    ("color", crate::filter::BlendKeyword::Color),
+    ("luminosity", crate::filter::BlendKeyword::Luminosity),
+];
+
+/// `composite:` operators, minus `arithmetic` (which takes parameters
+/// and is parsed separately).
+pub(crate) const COMPOSITE_WORDS: &[(&str, crate::filter::CompositeOperator)] = &[
+    ("over", crate::filter::CompositeOperator::Over),
+    ("in", crate::filter::CompositeOperator::In),
+    ("out", crate::filter::CompositeOperator::Out),
+    ("atop", crate::filter::CompositeOperator::Atop),
+    ("xor", crate::filter::CompositeOperator::Xor),
+];
+
+/// Channel selectors for `displacement-map`.
+pub(crate) const CHANNEL_WORDS: &[(&str, crate::filter::ChannelSelector)] = &[
+    ("r", crate::filter::ChannelSelector::R),
+    ("g", crate::filter::ChannelSelector::G),
+    ("b", crate::filter::ChannelSelector::B),
+    ("a", crate::filter::ChannelSelector::A),
+];
+
 /// A named dash pattern's constructor.
 type BuildLinetype = fn() -> Arc<[LinetypeStep]>;
 

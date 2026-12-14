@@ -41,6 +41,7 @@ mod axis;
 mod element;
 mod error;
 mod export;
+mod filter;
 mod geom;
 mod legend;
 mod palette;

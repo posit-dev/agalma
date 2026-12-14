@@ -32,6 +32,7 @@
 #[cfg(feature = "brand")]
 pub mod brand;
 pub mod css;
+pub mod filter;
 pub mod font;
 pub mod length;
 pub mod palette;

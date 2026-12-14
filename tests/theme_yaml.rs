@@ -436,6 +436,42 @@ rich_text:
     );
 }
 
+/// A block selector takes a `filter`, spelled with the filter
+/// grammar, and round-trips through export.
+#[test]
+fn rich_text_block_filter() {
+    let theme = load_theme(
+        r##"
+extends: default
+rich_text:
+  selectors:
+    code_block:
+      filter: shadow(2pt, 3pt, 1.5pt, ink)
+"##,
+    )
+    .unwrap();
+    use agalma::filter::Filter;
+    use agalma::length::pt;
+    let code_block = theme.rich_text.get("code_block").unwrap();
+    assert_eq!(
+        code_block.filter,
+        Some(Filter::drop_shadow(
+            pt(2.0),
+            pt(3.0),
+            pt(1.5),
+            ThemeColor::Ink
+        ))
+    );
+    // Export and reload: the filter survives.
+    let yaml = agalma::yaml::export_theme(&theme);
+    let reloaded = load_theme(&yaml).unwrap_or_else(|e| panic!("{e}\n\n{yaml}"));
+    assert_eq!(
+        reloaded.rich_text.get("code_block").unwrap().filter,
+        code_block.filter,
+        "\n\nexported:\n{yaml}"
+    );
+}
+
 // ─── Export (Theme → YAML) ─────────────────────────────────────────
 
 /// Quantize the palette anchors to their 8-bit hex spellings — the

@@ -17,6 +17,7 @@
 use std::sync::Arc;
 
 use super::length::{FieldSet, LengthSpec, LineHeightSpec, RichMargin, StyleField};
+use crate::filter::Filter;
 use crate::font::{FontFeature, FontStyle};
 use crate::palette::ThemeColor;
 use crate::style::HAlign;
@@ -155,6 +156,16 @@ pub struct StyleDelta {
     /// serves any nesting). An individual empty-string entry
     /// suppresses the marker at that specific depth.
     pub bullet: Option<Vec<String>>,
+    /// Filter effect applied to what the selector paints (see
+    /// [`crate::filter`]). On a block, the block's drawn box —
+    /// background, border and text together; a drop shadow under a
+    /// `code_block` or callout is the canonical use. On an inline
+    /// span, the span's own glyph runs — a `.censored` class blurring
+    /// its content. Span filters ask more of the renderer (isolating
+    /// a run into its own layer), so a consumer may honor block
+    /// filters first and degrade span ones with a warning. `None`
+    /// renders unfiltered.
+    pub filter: Option<Filter>,
 
     /// Fields that inherit from the **grandparent** rather than the
     /// parent. Skip-inheritance: `sup { size: relative(0.5),
@@ -209,6 +220,7 @@ impl StyleDelta {
                 .clone()
                 .or_else(|| self.border_type.clone()),
             bullet: over.bullet.clone().or_else(|| self.bullet.clone()),
+            filter: over.filter.clone().or_else(|| self.filter.clone()),
             skip_inherit: self.skip_inherit.union(over.skip_inherit),
         }
     }
@@ -301,6 +313,10 @@ pub struct ResolvedStyle {
     pub border_type: Option<Arc<[LinetypeStep]>>,
     /// Per-nesting-depth bullet markers.
     pub bullet: Option<Vec<String>>,
+    /// Filter effect on the block's box or the span's runs; `None`
+    /// renders unfiltered. Stripped by [`Self::for_inline`], so a
+    /// block's filter never re-applies to its own content.
+    pub filter: Option<Filter>,
 }
 
 impl ResolvedStyle {
@@ -337,6 +353,7 @@ impl ResolvedStyle {
             border_radius_pt: 0.0,
             border_type: None,
             bullet: None,
+            filter: None,
         }
     }
 
@@ -453,6 +470,7 @@ impl ResolvedStyle {
                 .bullet
                 .clone()
                 .or_else(|| src(StyleField::Bullet).bullet.clone()),
+            filter: delta.filter.clone().or_else(|| self.filter.clone()),
         }
     }
 
@@ -476,6 +494,7 @@ impl ResolvedStyle {
             border_radius_pt: 0.0,
             border_type: None,
             bullet: None,
+            filter: None,
             ..self.clone()
         }
     }
@@ -573,6 +592,32 @@ mod tests {
             value: 1
         }));
         assert_eq!(merged.len(), 3);
+    }
+
+    #[test]
+    fn filter_overlays_and_is_block_scoped() {
+        use crate::length::pt;
+        let shadow = Filter::drop_shadow(pt(2.0), pt(3.0), pt(1.5), ThemeColor::Ink);
+        let parent = StyleDelta {
+            filter: Some(shadow.clone()),
+            ..StyleDelta::empty()
+        };
+        // Overlay: the child inherits; its own filter wins when set.
+        assert_eq!(
+            parent.overlay(&StyleDelta::empty()).filter,
+            Some(shadow.clone())
+        );
+        let child = StyleDelta {
+            filter: Some(Filter::blur(pt(1.0))),
+            ..StyleDelta::empty()
+        };
+        assert_eq!(parent.overlay(&child).filter, Some(Filter::blur(pt(1.0))));
+        // Apply carries it to the resolved style, and `for_inline`
+        // strips it — a span must not filter its block's box twice.
+        let base = base();
+        let resolved = base.apply(&parent, &base, 10.0);
+        assert_eq!(resolved.filter, Some(shadow));
+        assert_eq!(resolved.for_inline().filter, None);
     }
 
     #[test]

@@ -229,6 +229,12 @@ fn emit_style_delta(w: &mut Emitter, delta: &StyleDelta, base: &StyleDelta) {
     if w.field(&delta.border_type, &base.border_type) {
         emit_linetype(w, "border_type", delta.border_type.as_ref().unwrap());
     }
+    if w.field(&delta.filter, &base.filter) {
+        w.scalar(
+            "filter",
+            &super::filter::filter_str(delta.filter.as_ref().unwrap()),
+        );
+    }
     if w.field(&delta.bullet, &base.bullet) {
         let parts: Vec<String> = delta
             .bullet

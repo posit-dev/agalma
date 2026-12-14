@@ -23,6 +23,16 @@ the two together). `hephaestus::plot::theme` is a re-export shim over
   re-export.
 - **`src/style.rs`** — `HAlign` / `VAlign` and the named linetype
   constructors over the re-exported `LinetypeStep`.
+- **`src/filter.rs`** — the filter-effect vocabulary: the W3C Filter
+  Effects set (every fe\* primitive, the CSS color functions, and
+  `FilterGraph` with named `Reference` inputs) as pure styling data,
+  deliberately richer than any renderer — consumers honor a subset and
+  degrade the rest. Spatial parameters are `Length`s, colors are
+  `ThemeColor`s. Heavy payloads (`ColorMatrix`'s matrix,
+  `ComponentTransfer`'s channels) are boxed so the enum — carried on
+  every theme element — stays small. `FilterPrimitive::Unknown` is the
+  forward-compat slot: a serialization reader carries what it cannot
+  interpret, raw, and re-emits it untouched.
 - **Crate root** re-exports only the core vocabulary (`Length`,
   `Margin`, `MarginPart`, `LengthAnchor`, `LengthAnchors`, `pt`, `rel`,
   `Palette`, `PalettePart`, `ThemeColor`, `HAlign`, `VAlign`);
