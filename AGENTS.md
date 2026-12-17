@@ -86,8 +86,11 @@ the two together). `hephaestus::plot::theme` is a re-export shim over
   `css.rs`); `words.rs` holds the one keyword table per enum that the
   parser looks up and the exporter reverse-looks-up. Canonical-order
   export lives in `export/`, split on the same boundaries around an
-  `Emitter` (buffer + full / diff mode); `ThemeRegistry` in
-  `registry.rs`. Format spec in `docs/theme-yaml.md`; adds
+  `Emitter` (buffer + full / diff mode); `ThemeSearchPath` /
+  `ThemeRegistry` plus the process-global default path
+  (`add_theme_dir` / `scan_global` / `export_theme_dir`) in
+  `registry.rs`. Format spec in
+  `docs/theme-yaml.md`; adds
   `serde_yaml`, the one non-hand-rolled parser dependency.
 
 ## Conventions

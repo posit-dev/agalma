@@ -243,13 +243,31 @@ theme picker can show a display name without reading the filename.
 
 ### The folder registry
 
-The standard host registry is `ThemeRegistry`: a directory of drop-in
-theme files, indexed by the `name:` each file gives itself — the
-filename is freeform. `ThemeRegistry::load_dir` scans one level of
-`*.yaml` / `*.yml` and builds the name → theme index; a file without
-a `name:` is not registered (it stays extendable by path).
-Registration rejects names that would be unreachable — a duplicate, a
-built-in variant's name, a leading `@` — naming the offending files.
+The standard host registry is `ThemeRegistry`: a set of drop-in theme
+folders scanned through a `ThemeSearchPath`, indexed by the `name:`
+each file gives itself — the filename is freeform. A scan reads one
+level of `*.yaml` / `*.yml` per directory and builds the name → theme
+index; a file without a `name:` is not registered (it stays
+extendable by path). Registration rejects names that would be
+unreachable — a built-in variant's name, a leading `@` — naming the
+offending files. Duplicates follow `$PATH` semantics: inside one
+directory a duplicate name is an error; across directories the
+earlier directory wins and the later file is reported through
+`registry.shadowed()`. `ThemeRegistry::load_dir` remains the
+single-folder form.
+
+For a process where several components contribute theme folders — a
+library shipping built-in looks beside the user's own — there is a
+shared default search path: `add_theme_dir(dir)` appends a folder at
+the lowest precedence, `scan_global()` builds the registry from it.
+The default path starts from the `AGALMA_THEME_PATH` environment
+variable (split like `$PATH`) and the XDG config folder
+(`$XDG_CONFIG_HOME/agalma/themes`, or `~/.config/agalma/themes`).
+Contribute folders at startup, before the first load. Registration
+is idempotent — the same folder pushed twice is a no-op — and
+`export_theme_dir(dir)` additionally appends the folder to the
+`AGALMA_THEME_PATH` environment variable, so components that spawn
+helper processes carry their contribution across the exec.
 
 ```rust
 let registry = ThemeRegistry::load_dir("~/.config/myapp/themes")?;
@@ -261,9 +279,10 @@ registry.resolver()                // plug into ThemeLoader::resolver,
                                    // so user documents can extends: "@name"
 ```
 
-A registry theme's own `extends` resolves against the registry folder
-for paths and against the registry for `@name`s, so chained themes
-live side by side. The registry is a snapshot; rescan to pick up
+A registry theme's own `extends` resolves against the folder it was
+found in for paths and against the whole registry for `@name`s, so
+chained themes live side by side and path references stay independent
+of the search path. The registry is a snapshot; rescan to pick up
 files dropped in later. It is a native-only API (`std::fs`) — a wasm
 host builds the same index from fetched sources through
 `ThemeLoader::resolver` directly.

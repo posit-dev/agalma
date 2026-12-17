@@ -1,0 +1,5 @@
+# Develop against the sibling zygos checkout (agalma is extracted
+# alongside it); crates.io zygos lacks features this crate's feature
+# graph references.
+[patch.crates-io]
+zygos = { path = "../zygos" }

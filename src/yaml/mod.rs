@@ -60,7 +60,7 @@ use serde_yaml::Value;
 
 pub use error::ThemeYamlError;
 pub use export::{export_theme, export_theme_diff, export_theme_part};
-pub use registry::ThemeRegistry;
+pub use registry::{add_theme_dir, export_theme_dir, scan_global, ThemeRegistry, ThemeSearchPath};
 
 use element::Sparse;
 use error::Result;

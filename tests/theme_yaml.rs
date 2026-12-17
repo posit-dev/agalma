@@ -2,7 +2,7 @@
 #![cfg(feature = "yaml")]
 
 use agalma::theme::{Element, HAlign, Length, Theme, ThemeColor};
-use agalma::yaml::{load_theme, ThemeLoader, ThemeRegistry, ThemeSource};
+use agalma::yaml::{load_theme, ThemeLoader, ThemeRegistry, ThemeSearchPath, ThemeSource};
 
 /// The serialized `Theme::default()` from `docs/theme-yaml.md` must
 /// load back to exactly the default theme. The one adjustment is the
@@ -1196,6 +1196,82 @@ fn registry_base_dirs_and_chains() {
 
     std::fs::remove_dir_all(&dir).ok();
     std::fs::remove_dir_all(&dir2).ok();
+}
+
+/// A search path scans its directories in order: the earlier one
+/// claims a duplicated name and the later one is reported shadowed,
+/// while each theme's path-relative `extends` resolves against the
+/// directory it was found in.
+#[test]
+fn search_path_first_dir_wins() {
+    let app = registry_dir(
+        "sp-app",
+        &[
+            ("base", "complete: true\ntext: { size: 13pt }\n"),
+            ("brand", "name: brand\nextends: base.yaml\n"),
+        ],
+    );
+    let user = registry_dir(
+        "sp-user",
+        &[(
+            "brand",
+            "name: brand\ncomplete: true\ntext: { size: 21pt }\n",
+        )],
+    );
+    let mut path = ThemeSearchPath::new();
+    path.push(&user);
+    path.push(&app);
+    path.push(user.join("missing"));
+    let registry = path.scan().unwrap();
+
+    // The user folder's `brand` wins; the application's is shadowed.
+    let theme = registry.load_theme("brand").unwrap();
+    assert_eq!(theme.text.size_pt, Some(Length::Abs(21.0)));
+    let shadowed: Vec<_> = registry.shadowed().collect();
+    assert_eq!(shadowed.len(), 1);
+    assert_eq!(shadowed[0].0, "brand");
+    assert!(shadowed[0].1.starts_with(&app));
+
+    // Reverse the order: the application folder's `brand` wins, and
+    // its relative `extends: base.yaml` still resolves beside it.
+    let mut path = ThemeSearchPath::new();
+    path.push(&app);
+    path.push(&user);
+    let registry = path.scan().unwrap();
+    let theme = registry.load_theme("brand").unwrap();
+    assert_eq!(theme.text.size_pt, Some(Length::Abs(13.0)));
+    assert_eq!(registry.shadowed().count(), 1);
+
+    std::fs::remove_dir_all(&app).ok();
+    std::fs::remove_dir_all(&user).ok();
+}
+
+/// Registering a directory twice — through the search path or through
+/// `export_theme_dir` — is a no-op, and the exported directory lands
+/// in `AGALMA_THEME_PATH` exactly once.
+#[test]
+fn registration_is_idempotent() {
+    let dir = registry_dir("idem", &[("x", "name: once\ncomplete: true\n")]);
+    let mut path = ThemeSearchPath::new();
+    path.push(&dir);
+    path.push(&dir);
+    assert_eq!(path.dirs().count(), 1);
+
+    // `export_theme_dir` mutates the process environment; restore the
+    // original value afterwards so other tests (and the developer's
+    // own setting) are unaffected.
+    let saved = std::env::var_os("AGALMA_THEME_PATH");
+    agalma::yaml::export_theme_dir(&dir).unwrap();
+    agalma::yaml::export_theme_dir(&dir).unwrap();
+    let value = std::env::var_os("AGALMA_THEME_PATH").unwrap();
+    let listed: Vec<_> = std::env::split_paths(&value).collect();
+    assert_eq!(listed.iter().filter(|p| **p == dir).count(), 1);
+    match saved {
+        Some(value) => std::env::set_var("AGALMA_THEME_PATH", value),
+        None => std::env::remove_var("AGALMA_THEME_PATH"),
+    }
+
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 // ─── Format header ─────────────────────────────────────────────────
