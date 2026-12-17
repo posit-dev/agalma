@@ -32,6 +32,7 @@ use crate::style::{HAlign, VAlign};
 /// the nearest `Set`; `Blank` hides the element (no draw call
 /// emitted); `Set` overrides with a concrete value.
 #[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Element<T> {
     /// Walk up the inheritance chain.
     #[default]
@@ -86,6 +87,7 @@ impl<T> Element<T> {
 /// Which region a plot-level text slot (title / subtitle / caption)
 /// aligns to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum AlignTo {
     /// Align to the panel column only — a centered title sits over
     /// the plotting area regardless of left-axis chrome width. The
@@ -119,6 +121,7 @@ pub enum AlignTo {
 /// Absolute `Degrees` ignores the surface and rotates the text as
 /// a single straight string by the given angle.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Rotation {
     /// Absolute rotation in degrees, applied around the text's
     /// anchor. Positive = counterclockwise. Renders as a single
@@ -168,6 +171,7 @@ impl Rotation {
 /// parent chain. After cascading, callers fall through to
 /// [`text_concrete_defaults`] for any remaining `None`s.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TextElement {
     /// Font specification. Each `FontSpec` field cascades
     /// independently — a child can override weight while inheriting
@@ -316,6 +320,7 @@ fn build_text_concrete_defaults() -> TextElement {
 /// parent chain. After cascading, callers fall through to
 /// [`line_concrete_defaults`] for any remaining `None`s.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LineElement {
     /// Stroke colour.
     pub color: Option<ThemeColor>,
@@ -339,6 +344,7 @@ pub struct LineElement {
 
 /// How a themed line is stroked.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LineStyle {
     /// One stroke at the line's width.
     #[default]
@@ -382,6 +388,7 @@ impl LineStyle {
 /// [`LineStyle::substrokes`]. Dereferences to a slice holding exactly
 /// the style's sub-strokes.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Substrokes {
     strokes: [(f64, f64); 2],
     len: usize,
@@ -450,6 +457,7 @@ fn build_line_concrete_defaults() -> LineElement {
 /// `Some(Some(...))` — the inner `Option` carries the
 /// transparent-vs-paper distinction.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RectElement {
     /// Fill colour. Cascade resolves through layers per-field; the
     /// final resolved `Option<ThemeColor>` is `None` → no fill (the
@@ -677,6 +685,7 @@ pub fn rect_concrete_defaults() -> RectElement {
 /// A field of [`TextElement`] a [`TextElementPart`] clears back to
 /// no-opinion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TextElementClear {
     /// The whole font spec.
     Font,
@@ -721,6 +730,7 @@ pub enum TextElementClear {
 /// A field of [`LineElement`] a [`LineElementPart`] clears back to
 /// no-opinion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LineElementClear {
     /// `color`.
     Color,
@@ -741,6 +751,7 @@ pub enum LineElementClear {
 /// A field of [`RectElement`] a [`RectElementPart`] clears back to
 /// no-opinion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RectElementClear {
     /// `fill`.
     Fill,
@@ -833,6 +844,7 @@ fn compose_clears<C: Copy + Eq>(own: &[C], base: &[C], sets: impl Fn(C) -> bool)
 /// Sparse mirror of [`TextElement`] carried by theme parts: fields to
 /// set, fields to clear, nothing else.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TextElementPart {
     /// Fields to set; `None` fields keep the base's value.
     pub value: TextElement,
@@ -897,6 +909,7 @@ impl MergeOver for TextElementPart {
 
 /// Sparse mirror of [`LineElement`] carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LineElementPart {
     /// Fields to set; `None` fields keep the base's value.
     pub value: LineElement,
@@ -949,6 +962,7 @@ impl MergeOver for LineElementPart {
 
 /// Sparse mirror of [`RectElement`] carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RectElementPart {
     /// Fields to set; `None` fields keep the base's value.
     pub value: RectElement,

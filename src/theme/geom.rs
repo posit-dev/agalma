@@ -62,6 +62,7 @@ pub const DEFAULT_GEOM_ANCHOR: f64 = 0.5;
 /// carries the built-in archetype values; [`GeomTheme::null`] is the
 /// unset counterpart a `complete: true` YAML theme merges over.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GeomTheme {
     /// Defaults for point marks (fill + optional outline).
     pub point: PointDefaults,
@@ -123,6 +124,7 @@ impl GeomTheme {
 
 /// Defaults for point marks.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PointDefaults {
     /// Marker diameter in pt when no `"size"` channel is bound.
     /// `None` reads [`DEFAULT_POINT_SIZE_PT`].
@@ -163,6 +165,7 @@ impl Default for PointDefaults {
 
 /// Defaults for stroke-only marks — lines, segments, curves.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LineDefaults {
     /// Stroke colour when no `"stroke"` channel is bound. Named
     /// `stroke` to match the channel name used throughout the API.
@@ -194,6 +197,7 @@ impl Default for LineDefaults {
 /// wedges, ribbons. Carries both fill and stroke defaults; either can
 /// be `None` to suppress that piece of the rendering.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ShapeDefaults {
     /// Default fill color when no `"fill"` channel is bound.
     /// `None` = no fill rendered.
@@ -227,6 +231,7 @@ impl Default for ShapeDefaults {
 
 /// Defaults for text marks.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TextDefaults {
     /// Font size in pt when no `"size"` channel is bound. `None`
     /// reads [`DEFAULT_TEXT_GEOM_SIZE_PT`].
@@ -347,6 +352,7 @@ macro_rules! merge_opt {
 
 /// Sparse mirror of [`PointDefaults`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PointDefaultsPart {
     /// Point size: `None` keeps the base, `Some(None)` clears to
     /// [`DEFAULT_POINT_SIZE_PT`], `Some(Some(_))` sets.
@@ -368,6 +374,7 @@ pub struct PointDefaultsPart {
 
 /// Sparse mirror of [`LineDefaults`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LineDefaultsPart {
     /// Stroke, same convention as [`PointDefaultsPart::fill`].
     pub stroke: Option<Option<ThemeColor>>,
@@ -382,6 +389,7 @@ pub struct LineDefaultsPart {
 
 /// Sparse mirror of [`ShapeDefaults`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ShapeDefaultsPart {
     /// Fill, same convention as [`PointDefaultsPart::fill`].
     pub fill: Option<Option<ThemeColor>>,
@@ -399,6 +407,7 @@ pub struct ShapeDefaultsPart {
 /// [`TextDefaultsPart`] clears back to no-opinion. `features` and
 /// `variations` merge per tag, so they take no clear spelling.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TextFontClear {
     /// The whole font spec.
     Font,
@@ -414,6 +423,7 @@ pub enum TextFontClear {
 
 /// Sparse mirror of [`TextDefaults`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TextDefaultsPart {
     /// Text size, same convention as [`PointDefaultsPart::size_pt`]
     /// (fallback [`DEFAULT_TEXT_GEOM_SIZE_PT`]).
@@ -605,6 +615,7 @@ macro_rules! geom_sub_merge {
 /// sub-struct applies field-by-field, so a part that tweaks one
 /// archetype's size leaves every other default alone.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GeomThemePart {
     /// Optional point-defaults override.
     pub point: Option<PointDefaultsPart>,

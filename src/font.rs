@@ -10,6 +10,7 @@
 /// shaper resolves each to a concrete face — independent of any specific
 /// named family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum GenericFamilyKind {
     /// Serifed faces — Times-like.
     Serif,
@@ -28,6 +29,7 @@ pub enum GenericFamilyKind {
 /// One entry in a font-family fallback chain. Named entries reference a
 /// specific face by string; generic entries pick a CSS-style category.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FontFamilyEntry {
     /// A specific named family (e.g. `"Helvetica"`).
     Named(String),
@@ -37,6 +39,7 @@ pub enum FontFamilyEntry {
 
 /// CSS / OpenType weight axis: integer 1..=1000 (in practice 100..=900).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FontWeight(pub u16);
 
 impl FontWeight {
@@ -71,6 +74,7 @@ impl Default for FontWeight {
 /// The named variants map onto the canonical CSS `font-stretch`
 /// percentages (50% → UltraCondensed, … 200% → UltraExpanded).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FontWidth {
     /// 50% of normal width.
     UltraCondensed,
@@ -95,6 +99,7 @@ pub enum FontWidth {
 
 /// Font style axis — upright, italic, or oblique with a slant angle.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FontStyle {
     /// Upright glyphs (the default).
     #[default]
@@ -111,6 +116,7 @@ pub enum FontStyle {
 /// most binary features; specific indices for stylistic-set
 /// features like `ss01`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FontFeature {
     /// OpenType 4-byte tag.
     pub tag: [u8; 4],
@@ -131,6 +137,7 @@ impl FontFeature {
 /// axis-specific — `wght` is the weight numeric, `opsz` is optical
 /// size in pt, etc.).
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FontVariation {
     /// Variable-font 4-byte axis tag.
     pub tag: [u8; 4],

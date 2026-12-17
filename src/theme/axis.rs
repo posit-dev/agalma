@@ -20,6 +20,7 @@ use crate::palette::ThemeColor;
 /// Where a piece of axis chrome — the title, or the tick-label rail —
 /// sits relative to the panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TitleLocation {
     /// The chrome sits in the outer slot, beyond the panel edge, on
     /// the side of the panel the axis draws against. The default for
@@ -43,6 +44,7 @@ pub enum TitleLocation {
 /// the three-layer cascade in [`PerAxis::resolve`], any remaining
 /// `None` falls back to [`axis_concrete_defaults`].
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AxisTheme {
     /// Axis title. For plot axes, this is the axis's textual label;
     /// for legends, the legend's overall title sits elsewhere
@@ -154,6 +156,7 @@ fn build_axis_concrete_defaults() -> AxisTheme {
 /// Resolution walks `by_channel_side[ch][side]` → `by_channel[ch]`
 /// → `all`, per `AxisTheme` field independently.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PerAxis {
     /// Applies to every axis.
     pub all: AxisTheme,
@@ -456,6 +459,7 @@ use super::element::{apply_slot, LineElementPart, TextElementPart};
 
 /// Sparse mirror of [`AxisTheme`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AxisThemePart {
     /// Optional axis-title override.
     pub title: Option<Element<TextElementPart>>,
@@ -547,6 +551,7 @@ impl AxisThemePart {
 /// Sparse mirror of [`PerAxis`], layer by layer. An untouched layer
 /// has no opinion.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PerAxisPart {
     /// Overrides applying to every axis.
     pub all: AxisThemePart,

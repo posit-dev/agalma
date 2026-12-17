@@ -25,12 +25,25 @@ kurbo = "0.13"
 # length / margin micro-grammars, and canonical-order export.
 # Hand-authorable themes are a format concern, so it's opt-in.
 serde_yaml = { version = "0.9", optional = true }
+# serde `Serialize` / `Deserialize` across the theme tree, for JSON (or
+# any other serde format) round-tripping. `rc` lets `Arc<T>` fields
+# (`Theme::rich_text`, `Arc<[LinetypeStep]>` linetypes) round-trip
+# without a custom shim.
+serde = { version = "1", optional = true, features = ["derive", "rc"] }
+
+[dev-dependencies]
+serde_json = "1"
 
 [features]
 yaml = ["dep:serde_yaml"]
 # Synthesising themes from `_brand.yml` documents. Shares the YAML
 # parser with the theme format but is independent of it.
 brand = ["dep:serde_yaml"]
+# serde derives on the public theme tree, so `Theme`, `ThemePart` and
+# every type they reach round-trip through JSON. `zygos/serde` covers
+# the re-exported `Color`, `ColorSpace`, `LinetypeStep` and `Locale`;
+# `kurbo/serde` the `Cap` / `Join` re-exports.
+serde = ["dep:serde", "zygos/serde", "kurbo/serde"]
 
 # A built-in theme as YAML — the exporter's canonical layout, and the
 # regeneration path for tests/fixtures/theme_default.yaml.

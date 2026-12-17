@@ -14,6 +14,7 @@ use crate::font::{FontFamilyEntry, FontFeature, FontStyle, FontVariation, FontWe
 /// Sparse font spec — every field cascades independently. `None` walks
 /// up the inheritance chain; a `Some` at any level wins.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FontSpec {
     /// Font-family fallback chain, most preferred first — named faces
     /// and generic categories mixed freely, as CSS `font-family`. A

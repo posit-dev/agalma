@@ -28,6 +28,7 @@ use crate::length::{Length, Margin};
 /// A length in the four-way length model (pt / relative / em / rem). See the module docs for what
 /// each variant measures against.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LengthSpec {
     /// Absolute points.
     Pt(f64),
@@ -152,6 +153,7 @@ pub fn swap_lr(sides: [f64; 4], is_rtl: bool) -> [f64; 4] {
 /// Line height, which measures against the font size by default rather
 /// than against the parent's line height.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LineHeightSpec {
     /// Multiple of the element's own font size — the CSS
     /// `line-height: 1.6` reading.
@@ -190,6 +192,7 @@ impl Default for LineHeightSpec {
 /// One inheritable style field, as addressed by
 /// [`StyleDelta::skip_inherit`](super::style::StyleDelta::skip_inherit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum StyleField {
     /// Font family.
     Family,
@@ -279,6 +282,7 @@ impl StyleField {
 /// parent (skip-inheritance), which is how `sup` inside `sup`
 /// stops shrinking without number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FieldSet(u32);
 
 impl FieldSet {

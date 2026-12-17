@@ -44,6 +44,7 @@ macro_rules! scale_defaults {
     ) => {
         $(#[$meta])*
         #[derive(Debug, Clone, PartialEq, Default)]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
         pub struct $concrete {
             $(
                 $(#[doc = $doc])*
@@ -62,6 +63,7 @@ macro_rules! scale_defaults {
         /// base, `Some(None)` clears back to no-opinion,
         /// `Some(Some(_))` replaces the sequence wholesale.
         #[derive(Debug, Clone, Default, PartialEq)]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
         pub struct $part {
             $(
                 $(#[doc = $doc])*
@@ -181,6 +183,7 @@ scale_defaults!(
 /// `None` means "no opinion", and the consumer falls back to its own
 /// ramps.
 #[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ScaleDefaults {
     /// Color / fill scale defaults.
     pub color: ColorScaleDefaults,
@@ -210,6 +213,7 @@ impl ScaleDefaults {
 
 /// Sparse mirror of [`ScaleDefaults`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ScaleDefaultsPart {
     /// Optional color-scale override.
     pub color: Option<ColorScaleDefaultsPart>,

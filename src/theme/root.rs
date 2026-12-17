@@ -52,6 +52,7 @@ pub(crate) const HALF_LINE_PT: f64 = DEFAULT_TEXT_SIZE_PT / 2.0;
 
 /// The full theme.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Theme {
     /// Semantic color anchors. Every chrome color resolves through
     /// this.
@@ -133,7 +134,18 @@ pub struct Theme {
     /// slot uses the same defaults for `strong` / `em` / headings /
     /// list items / etc.
     ///
+    /// The `serde` default keeps JSON written before the sheet became
+    /// serializable — which omitted the field — readable.
+    #[cfg_attr(feature = "serde", serde(default = "Theme::default_rich_text"))]
     pub rich_text: std::sync::Arc<crate::rich::RichTextStyleSheet>,
+}
+
+impl Theme {
+    /// The style sheet a theme read without one falls back to.
+    #[cfg(feature = "serde")]
+    fn default_rich_text() -> std::sync::Arc<crate::rich::RichTextStyleSheet> {
+        std::sync::Arc::new(crate::rich::RichTextStyleSheet::new())
+    }
 }
 
 impl Default for Theme {
@@ -364,6 +376,7 @@ impl Theme {
 /// a composition's chrome applies on top of the composition's theme
 /// at render time.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ThemePart {
     /// Optional palette override. Additive: each anchor overrides
     /// individually and named entries merge per entry over the

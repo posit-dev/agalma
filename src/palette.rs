@@ -41,6 +41,7 @@ pub use zygos::color::{lerp_color, Color, ColorSpace};
 /// | `"tick_text"` | 0.7 (grey30) | tick labels |
 /// | `"grid"` | 0.0 (paper) | panel grid lines, the default table's rules |
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Palette {
     /// Background anchor.
     pub paper: Color,
@@ -125,6 +126,7 @@ impl Default for Palette {
 /// definition reads the palette's current definition — substituted at
 /// apply time, so the same part re-levels whatever palette it lands on.
 #[derive(Debug, Clone, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PalettePart {
     /// Background-anchor override.
     pub paper: Option<Color>,
@@ -228,6 +230,7 @@ impl From<Palette> for PalettePart {
 /// A colour expressed in palette terms. Resolved to a concrete `Color`
 /// at draw time against the effective theme's [`Palette`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ThemeColor {
     /// A concrete colour locked to its literal value regardless of
     /// palette.

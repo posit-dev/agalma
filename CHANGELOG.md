@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`serde` feature.** `Serialize` / `Deserialize` derives across the public theme tree — `Theme`, `ThemePart`, every sub-theme and `*Part` type, elements, cascades, the length / palette / font / filter vocabulary and the rich-text style sheet — so a theme round-trips through JSON or any other serde format. `Theme::rich_text` defaults to the standard sheet when absent, and `StyleDelta` fields are all optional. Requires zygos with its `serde` feature.
+
 ## [0.2.1] - 2026-12-14
 
 ### Added

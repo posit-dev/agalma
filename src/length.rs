@@ -33,6 +33,7 @@ pub const DEFAULT_LINEWIDTH_PT: f64 = 1.0;
 /// does not depend on which slot consumes it — the way CSS `rem`
 /// reads the root font size regardless of nesting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LengthAnchor {
     /// The root text element's resolved size.
     TextSize,
@@ -62,6 +63,7 @@ impl LengthAnchor {
 /// `LengthAnchors::from_theme`, is defined in `theme/root.rs`, beside
 /// the [`Theme`](crate::theme::Theme) it reads.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LengthAnchors {
     /// Root text size, pt.
     pub text_size_pt: f64,
@@ -103,6 +105,7 @@ impl Default for LengthAnchors {
 /// A measurement: absolute, relative to a parent, or anchored to a
 /// root element's resolved value.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Length {
     /// Absolute size in pt.
     Abs(f64),
@@ -165,6 +168,7 @@ impl Default for Length {
 /// padding). Other length models reuse the container with their own
 /// side type and resolution rules.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Margin<L = Length> {
     /// Top edge length.
     pub top: L,
@@ -233,6 +237,7 @@ impl Default for Margin<Length> {
 /// the other three — the same per-side granularity
 /// `RectElement::border_widths_pt` gives borders.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MarginPart {
     /// Top edge override.
     pub top: Option<Length>,

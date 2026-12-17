@@ -14,6 +14,7 @@ use crate::palette::ThemeColor;
 
 /// Direction in which keys / bar flow within a legend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Direction {
     /// Pick the direction from the legend's placement side:
     /// horizontal for Top / Bottom, vertical for Left / Right and
@@ -57,6 +58,7 @@ pub const DEFAULT_BAR_WIDTH: Length = DEFAULT_KEY_SIZE;
 /// Theme for the discrete-key portion of a legend (standard legend).
 /// Symmetric with [`BarTheme`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct KeyTheme {
     /// Frame around each key cell — fill + border combined.
     /// `RectElement` carries both `fill` (`Option<ThemeColor>`) and
@@ -121,6 +123,7 @@ impl KeyTheme {
 /// Theme for the bar portion of a legend (colorbar + binned).
 /// Symmetric with [`KeyTheme`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BarTheme {
     /// Bar dimension along the legend's [`Direction`], pt. `None`
     /// reads [`DEFAULT_BAR_LENGTH`]. Sizes the colorbar's natural
@@ -170,6 +173,7 @@ impl BarTheme {
 /// Theme for a complete legend — overall framing, an axis-like
 /// component, plus the type-specific [`KeyTheme`] and [`BarTheme`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LegendTheme {
     /// Background rect around the whole legend.
     pub background: Element<RectElement>,
@@ -260,6 +264,7 @@ use crate::length::MarginPart;
 
 /// Sparse mirror of [`KeyTheme`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct KeyThemePart {
     /// Optional key-swatch frame override.
     pub frame: Option<Element<RectElementPart>>,
@@ -274,6 +279,7 @@ pub struct KeyThemePart {
 
 /// Sparse mirror of [`BarTheme`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BarThemePart {
     /// Bar length: `None` keeps the base, `Some(None)` clears to
     /// [`DEFAULT_BAR_LENGTH`], `Some(Some(_))` sets.
@@ -287,6 +293,7 @@ pub struct BarThemePart {
 
 /// Sparse mirror of [`LegendTheme`], carried by theme parts.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LegendThemePart {
     /// Optional legend-background override.
     pub background: Option<Element<RectElementPart>>,

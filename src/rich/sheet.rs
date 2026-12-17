@@ -46,6 +46,7 @@ use crate::style::HAlign;
 /// live cache has already seen would leave stale entries. Build a new
 /// sheet instead.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RichTextStyleSheet {
     entries: HashMap<String, StyleDelta>,
 }
@@ -347,6 +348,7 @@ impl RichTextStyleSheet {
 
 /// The base a [`RichTextSheetPart`] builds on when applied.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RichTextSheetBase {
     /// The sheet in place where the part lands — the part's entries
     /// overlay whatever is there. The default.
@@ -363,6 +365,7 @@ pub enum RichTextSheetBase {
 /// a base choice plus per-selector overlays, where a `None` entry
 /// removes the selector.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RichTextSheetPart {
     /// The base the entries overlay.
     pub base: RichTextSheetBase,

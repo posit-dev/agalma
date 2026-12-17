@@ -26,6 +26,7 @@ use crate::palette::ThemeColor;
 /// the other variants exist for graphs, where a node consumes the output
 /// of an earlier node — named, like ggfx's `as_reference`.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FilterInput {
     /// The layer's own rendered contents.
     SourceGraphic,
@@ -40,6 +41,7 @@ pub enum FilterInput {
 /// A named blend function for [`FilterPrimitive::Blend`], the CSS
 /// blend-mode keyword set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum BlendKeyword {
     /// Weighted average of the two inputs.
     Normal,
@@ -77,6 +79,7 @@ pub enum BlendKeyword {
 
 /// A Porter-Duff compositing operator for [`FilterPrimitive::Composite`].
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum CompositeOperator {
     /// Source over destination.
     Over,
@@ -103,6 +106,7 @@ pub enum CompositeOperator {
 
 /// A per-channel remapping for [`FilterPrimitive::ComponentTransfer`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TransferFunction {
     /// Channel passes through unchanged.
     Identity,
@@ -128,6 +132,7 @@ pub enum TransferFunction {
 
 /// One channel of a [`FilterPrimitive::DisplacementMap`] read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ChannelSelector {
     /// The red channel.
     R,
@@ -141,6 +146,7 @@ pub enum ChannelSelector {
 
 /// The noise flavour of [`FilterPrimitive::Turbulence`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TurbulenceKind {
     /// Layered Perlin noise (clouds).
     FractalNoise,
@@ -150,6 +156,7 @@ pub enum TurbulenceKind {
 
 /// Dilate or erode for [`FilterPrimitive::Morphology`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum MorphologyOperator {
     /// Expand bright regions by the radius.
     Dilate,
@@ -159,6 +166,7 @@ pub enum MorphologyOperator {
 
 /// A light source for the lighting primitives.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LightSource {
     /// Infinitely far: a direction, not a position.
     Distant {
@@ -196,6 +204,7 @@ pub enum LightSource {
 /// A CSS color filter function. Each is sugar for a color matrix; the
 /// vocabulary carries the intent rather than the expansion.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ColorFunction {
     /// `0` black, `1` unchanged, above 1 brightens.
     Brightness(f32),
@@ -222,6 +231,7 @@ pub enum ColorFunction {
 /// business. `std_dev`, offsets and radii are [`Length`]s resolved at
 /// draw time.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FilterPrimitive {
     /// Gaussian blur with the given standard deviation.
     GaussianBlur {
@@ -393,6 +403,7 @@ pub enum FilterPrimitive {
 /// One node in a filter graph: a primitive, what it reads, and an
 /// optional name later nodes can reference.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FilterNode {
     /// The primitive this node applies.
     pub primitive: FilterPrimitive,
@@ -405,6 +416,7 @@ pub struct FilterNode {
 
 /// A chain or DAG of primitives producing one filtered image.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FilterGraph {
     /// The nodes, in application order.
     pub nodes: Vec<FilterNode>,
@@ -415,6 +427,7 @@ pub struct FilterGraph {
 
 /// A filter effect: one primitive, or a graph of them.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Filter {
     /// A single primitive applied to the layer's contents — the common
     /// case, and the only shape current renderers consume.

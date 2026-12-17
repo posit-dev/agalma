@@ -17,6 +17,7 @@ pub use zygos::LinetypeStep;
 /// Horizontal alignment — for text justification within a slot, and
 /// for `hjust`-style anchor positioning.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum HAlign {
     /// Align with the start edge (left in left-to-right scripts).
     #[default]
@@ -31,6 +32,7 @@ pub enum HAlign {
 
 /// Vertical alignment — for text baseline positioning within a slot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum VAlign {
     /// Align with the top edge of the slot.
     Top,

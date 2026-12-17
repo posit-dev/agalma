@@ -43,6 +43,7 @@ use crate::text::TextStyle;
 /// interpretation even when the shaper infers the opposite; the source
 /// text still shapes exactly as it would under `Auto`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Direction {
     /// Read the direction from the shaper's bidi resolution of the block's
     /// text. Default.
@@ -67,6 +68,10 @@ pub enum Direction {
 /// selectors (`paragraph`, `list_item`, `block_quote`, `h1`..`h6`,
 /// `code_block`).
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+// Every field is optional in hand-written markup too: a delta states
+// only what it changes.
+#[cfg_attr(feature = "serde", serde(default))]
 pub struct StyleDelta {
     // ── Glyph-level ──
     /// Font family. Overrides `families` from the base style entirely.

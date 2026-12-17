@@ -33,6 +33,7 @@ pub const DEFAULT_LEGEND_GAP_PT: f64 = 10.0;
 /// The plot-specific theme: panel chrome, axes, legends, strips and
 /// geom defaults.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PlotTheme {
     // ── Panel chrome ───────────────────────────────────────────────
     /// Panel background — the plotting area's fill.
@@ -192,6 +193,7 @@ impl PlotTheme {
 /// slot-by-slot and field-by-field: a part that blanks one grid
 /// channel leaves every other grid slot alone.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PlotThemePart {
     /// Optional panel-background override.
     pub panel_background: Option<Element<super::element::RectElementPart>>,
@@ -212,6 +214,7 @@ pub struct PlotThemePart {
     /// name, or over the (already part-merged) base legend when the
     /// name isn't registered yet. A `None` entry removes the variant
     /// where the part lands.
+    #[cfg_attr(feature = "serde", serde(default))]
     pub legend_variants: HashMap<String, Option<super::legend::LegendThemePart>>,
     /// Optional legend-spacing override.
     pub legend_spacing: Option<Length>,
