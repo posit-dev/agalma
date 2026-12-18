@@ -1,7 +1,9 @@
 //! Theme → YAML export: [`export_theme`] (full, self-contained,
 //! sealed `complete: true`), [`export_theme_diff`] (a sparse overlay
-//! emitted with `extends`) and [`export_theme_part`] (a sparse part
-//! document), per the "Export" note in `docs/theme-yaml.md`.
+//! emitted with `extends`), [`export_theme_part_diff`] (the same
+//! difference as a part document naming no base) and
+//! [`export_theme_part`] (a sparse part document), per the "Export"
+//! note in `docs/theme-yaml.md`.
 //!
 //! All shapes load back through [`load_theme`](super::load_theme) /
 //! [`load_theme_part`](super::load_theme_part); a full export of a
@@ -115,6 +117,50 @@ pub fn export_theme_diff(theme: &Theme, base: &Theme, extends: &str) -> String {
     w.scalar("extends", &yaml_str(extends));
     emit_theme(&mut w, theme, base, None);
     w.out
+}
+
+/// [`export_theme_diff`] without the `extends`: the same sparse
+/// difference between `theme` and `base`, emitted as a part document
+/// that names no base. Loading the output through
+/// [`load_theme_part`](super::load_theme_part) hands back a part that
+/// merges over `base` to `theme` — the shape for a GUI editor whose
+/// user wants the tweaks as a reusable overlay rather than a document
+/// tied to where they started. Field clears against `base` spell
+/// `null` / `none` and mean nothing over a base that doesn't set them,
+/// exactly as in [`export_theme_diff`].
+pub fn export_theme_part_diff(theme: &Theme, base: &Theme) -> String {
+    let mut w = Emitter::new(Mode::Diff);
+    w.scalar("api_version", super::API_VERSION);
+    emit_theme(&mut w, theme, base, None);
+    w.out
+}
+
+/// Insert a document's metadata keys (`name`, `description`,
+/// `version`) into an exported theme document, directly after its
+/// `api_version` header — the header position the loader reads
+/// document metadata from. A theme carries no metadata, so the four
+/// exporters emit none; this is how a GUI editor adds what the user
+/// typed. Keys without a value are omitted; an all-empty `meta`
+/// returns `yaml` unchanged.
+pub fn with_meta(yaml: &str, meta: &super::ThemeYamlMeta) -> String {
+    let mut w = Emitter::new(Mode::Full);
+    if let Some(name) = &meta.name {
+        w.scalar("name", &yaml_str(name));
+    }
+    if let Some(description) = &meta.description {
+        w.scalar("description", &yaml_str(description));
+    }
+    if let Some(version) = &meta.version {
+        w.scalar("version", &yaml_str(version));
+    }
+    if w.out.is_empty() {
+        return yaml.to_string();
+    }
+    // `api_version` is always the first line of an export.
+    match yaml.split_once('\n') {
+        Some((head, rest)) => format!("{head}\n{}{rest}", w.out),
+        None => format!("{yaml}\n{}", w.out),
+    }
 }
 
 /// Whether a map that ends up with no entries is dropped or spelled

@@ -277,7 +277,16 @@ registry.load_theme("corporate")   // …typed: errors if the document is a part
 registry.load_part("tweaks")       // …and vice versa
 registry.resolver()                // plug into ThemeLoader::resolver,
                                    // so user documents can extends: "@name"
+registry.kind("tweaks")            // Some(ThemeKind::Part) — the kind rule's
+                                   // answer, cheaply, without loading
 ```
+
+`kind` applies the loader's own kind rule — `complete: true`, or an
+`extends` that bottoms out at a theme — by reading the scanned source
+and following `extends` through the registry and the filesystem, so a
+picker can filter themes from parts without paying for loads. A
+document whose `extends` cannot be resolved classifies as a part; the
+actual error still surfaces on `load`.
 
 A registry theme's own `extends` resolves against the folder it was
 found in for paths and against the whole registry for `@name`s, so
@@ -1452,10 +1461,16 @@ loader sees only the expanded maps.
   self-contained, what a GUI theme editor wants for round-tripping),
   `export_theme_diff` (only the fields differing from a named base,
   emitted with `extends` — what a GUI writes when the user started
-  from `bw` and moved two sliders), and `export_theme_part` (a sparse
+  from `bw` and moved two sliders), `export_theme_part_diff` (the
+  same difference as a part document naming no base — the tweaks as
+  a reusable overlay, for a picker that applies them over whatever
+  theme is current), and `export_theme_part` (a sparse
   part document — target-relative states like `inherit` spellings,
   field clears and legend-variant removals do not survive it).
-  Emission is canonical key order with the
+  A `Theme` carries no document metadata, so the exporters emit
+  none; `with_meta` splices a `ThemeYamlMeta`'s `name` /
+  `description` / `version` into an exported document, directly
+  after its `api_version` header. Emission is canonical key order with the
   default-theme serialization above as the layout reference; comments
   are not preserved. Cleared fields spell `null` (`none` on colors),
   so every built-in variant — `classic()`'s unpinned table colors and

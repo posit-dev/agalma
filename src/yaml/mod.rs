@@ -59,8 +59,12 @@ use std::path::{Path, PathBuf};
 use serde_yaml::Value;
 
 pub use error::ThemeYamlError;
-pub use export::{export_theme, export_theme_diff, export_theme_part};
-pub use registry::{add_theme_dir, export_theme_dir, scan_global, ThemeRegistry, ThemeSearchPath};
+pub use export::{
+    export_theme, export_theme_diff, export_theme_part, export_theme_part_diff, with_meta,
+};
+pub use registry::{
+    add_theme_dir, export_theme_dir, scan_global, ThemeKind, ThemeRegistry, ThemeSearchPath,
+};
 
 use element::Sparse;
 use error::Result;
@@ -100,8 +104,8 @@ fn check_api_version(s: &str) -> Result<()> {
 /// `description`, `version`). Inert: parsed and handed back to the
 /// caller, never consulted during loading — nothing in the document
 /// or the theme resolves against it. A GUI theme editor reads it for
-/// display names; the exporter does not emit it, since a `Theme`
-/// does not carry it.
+/// display names; the exporters do not emit it, since a `Theme` does
+/// not carry it — [`with_meta`] splices it into an exported document.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ThemeYamlMeta {
     /// The document's display name, if it carries one.

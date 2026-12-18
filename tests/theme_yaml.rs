@@ -969,6 +969,32 @@ fn diff_export_round_trips() {
     assert_eq!(loaded, theme, "\n\nexported:\n{yaml}");
 }
 
+/// A part-diff export carries the same difference with no `extends`,
+/// and merging the loaded part over the base reproduces the theme.
+#[test]
+fn part_diff_export_round_trips() {
+    let mut theme = Theme::bw();
+    let mut grid = theme
+        .plot
+        .panel_grid_major
+        .all
+        .as_set()
+        .cloned()
+        .unwrap_or_default();
+    grid.color = Some(ThemeColor::Accent);
+    theme.plot.panel_grid_major.all = Element::Set(grid);
+    let mut title = theme.title.as_set().cloned().unwrap_or_default();
+    title.size_pt = Some(Length::Rel(1.5));
+    theme.title = Element::Set(title);
+    let base = Theme::bw();
+    let yaml = agalma::yaml::export_theme_part_diff(&theme, &base);
+    assert!(yaml.starts_with("api_version: theme/1.0\n"), "{yaml}");
+    assert!(!yaml.contains("extends"), "{yaml}");
+    let part = agalma::yaml::load_theme_part(&yaml).unwrap_or_else(|e| panic!("{e}\n\n{yaml}"));
+    let merged = base.merge(&part);
+    assert_eq!(merged, theme, "\n\nexported:\n{yaml}");
+}
+
 /// The full export of `Theme::default()` reproduces the fixture's
 /// content semantically: loading the export and loading the fixture
 /// agree.
@@ -979,6 +1005,29 @@ fn default_export_matches_fixture() {
         .unwrap();
     let exported = load_theme(&agalma::yaml::export_theme(&Theme::default())).unwrap();
     assert_eq!(exported, fixture);
+}
+
+/// `with_meta` splices the metadata keys into an export, after the
+/// `api_version` header; the document loads back with the meta it was
+/// given and the theme it exported.
+#[test]
+fn with_meta_round_trips() {
+    use agalma::yaml::{export_theme_diff, with_meta, ThemeYamlMeta};
+    let mut theme = Theme::bw();
+    theme.title = Element::Blank;
+    let yaml = export_theme_diff(&theme, &Theme::bw(), "bw");
+    let meta = ThemeYamlMeta {
+        name: Some("Print: no title".to_string()),
+        description: Some("bw, with the plot title dropped".to_string()),
+        version: Some("1.2".to_string()),
+    };
+    let yaml = with_meta(&yaml, &meta);
+    let (loaded, read) = ThemeLoader::source(&yaml).load().unwrap();
+    assert_eq!(read, meta);
+    assert_eq!(loaded, agalma::yaml::LoadedTheme::Theme(theme.clone()));
+    // An empty meta leaves the document byte-for-byte alone.
+    let yaml = export_theme_diff(&theme, &Theme::bw(), "bw");
+    assert_eq!(with_meta(&yaml, &ThemeYamlMeta::default()), yaml);
 }
 
 // ─── Host registry (@name) and document metadata ───────────────────
@@ -1128,6 +1177,72 @@ fn registry_indexes_by_embedded_name() {
     assert_eq!(theme.text.size_pt, Some(Length::Abs(17.0)));
     let err = registry.load("unnamed").unwrap_err();
     assert!(err.to_string().contains("unknown theme"), "{err}");
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// `kind()` classifies by the loader's own rule — `complete: true`,
+/// or an `extends` that bottoms out at a theme — without loading:
+/// through the registry, through a file `extends`, and through a
+/// chain of parts. An unresolvable `extends` classifies as a part,
+/// with the real error left to `load`.
+#[test]
+fn registry_kind_classifies_without_loading() {
+    let dir = registry_dir(
+        "kind",
+        &[
+            ("standalone", "name: Standalone\ncomplete: true\n"),
+            ("layered", "name: Layered\nextends: bw\n"),
+            ("on-registry", "name: OnRegistry\nextends: \"@Layered\"\n"),
+            ("plain", "name: Plain\ntext: { size: 12pt }\n"),
+            ("on-part", "name: OnPart\nextends: \"@Plain\"\n"),
+            ("broken", "name: Broken\nextends: \"@Nope\"\n"),
+            ("file-theme", "name: FileTheme\nextends: standalone.yaml\n"),
+            ("file-part", "name: FilePart\nextends: plain.yaml\n"),
+        ],
+    );
+    let registry = ThemeRegistry::load_dir(&dir).unwrap();
+    use agalma::yaml::ThemeKind::{Part, Theme};
+    let kinds = |names: &[&str]| names.iter().map(|n| registry.kind(n)).collect::<Vec<_>>();
+    assert_eq!(
+        kinds(&[
+            "Standalone",
+            "Layered",
+            "OnRegistry",
+            "Plain",
+            "OnPart",
+            "Broken",
+            "FileTheme",
+            "FilePart",
+        ]),
+        vec![
+            Some(Theme),
+            Some(Theme),
+            Some(Theme),
+            Some(Part),
+            Some(Part),
+            Some(Part),
+            Some(Theme),
+            Some(Part),
+        ],
+    );
+    // The classification agrees with what the documents load as.
+    for (name, expect_theme) in [
+        ("Standalone", true),
+        ("Layered", true),
+        ("OnRegistry", true),
+        ("Plain", false),
+        ("OnPart", false),
+        ("FileTheme", true),
+        ("FilePart", false),
+    ] {
+        let is_theme = matches!(
+            registry.load(name).unwrap(),
+            agalma::yaml::LoadedTheme::Theme(_)
+        );
+        assert_eq!(is_theme, expect_theme, "{name}");
+    }
+    assert_eq!(registry.kind("Nope"), None);
 
     std::fs::remove_dir_all(&dir).ok();
 }

@@ -134,3 +134,24 @@ fn posit_brand_theme_part_merges_over_any_base() {
     assert_eq!(theme.palette.paper, hex(0xF9, 0xF9, 0xF9));
     assert_eq!(theme.palette.accent, hex(0xFF, 0x6F, 0x20));
 }
+
+/// Typography slots spelled as bare family strings — the shorthand
+/// the format allows (`base: Nunito Sans`) — parse as the family and
+/// nothing else, and the theme carries the family.
+#[test]
+fn typography_slots_take_a_family_string() {
+    let brand = Brand::from_yaml_str(
+        "color:\n  palette:\n    ink: '#1A1A1A'\ntypography:\n  base: Nunito Sans\n  monospace: Fira Code\n",
+    )
+    .unwrap();
+    let theme = brand.theme();
+    let families = theme
+        .text
+        .font
+        .family
+        .as_ref()
+        .expect("base: <family> lands on the root text element");
+    assert!(matches!(&families[0], agalma::font::FontFamilyEntry::Named(n) if n == "Nunito Sans"));
+    let code = theme.rich_text.get("code").unwrap();
+    assert_eq!(code.family.as_deref(), Some("Fira Code"));
+}

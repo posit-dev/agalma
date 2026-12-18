@@ -340,6 +340,86 @@ impl ThemeRegistry {
             )),
         }
     }
+
+    /// The registered theme's kind, classified by the same rule
+    /// [`load`](Self::load) applies — `complete: true` or an `extends`
+    /// that bottoms out at a theme is a theme; anything else is a
+    /// part — but without loading it: the classification reads the
+    /// scanned source's top-level keys and follows `extends` through
+    /// the registry and the filesystem, so a picker can filter its
+    /// entries cheaply. A document whose `extends` cannot be resolved
+    /// classifies as a part; the actual error surfaces on `load`, as
+    /// it does for files the scan skipped.
+    pub fn kind(&self, name: &str) -> Option<ThemeKind> {
+        let entry = self.entries.get(name)?;
+        let mut seen = vec![name.to_string()];
+        Some(classify_source(&entry.source, &entry.path, self, &mut seen))
+    }
+}
+
+/// What a theme document loads as, per the kind rule in the module
+/// docs: a complete theme, or a sparse override part. Classification
+/// ([`ThemeRegistry::kind`]) answers the same question the loader
+/// would, short of documents whose `extends` is unresolvable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThemeKind {
+    /// A complete theme — standalone, or a layer over a theme base.
+    Theme,
+    /// A sparse override part.
+    Part,
+}
+
+/// The kind rule applied to a scanned source, following `extends`:
+/// a `complete: true` key or an `extends` that resolves to a theme
+/// makes a theme. `seen` carries the names already visited, so a
+/// cycle classifies as a part rather than recursing — the cycle
+/// itself is a load error, reported by `load`.
+fn classify_source(
+    source: &str,
+    path: &Path,
+    registry: &ThemeRegistry,
+    seen: &mut Vec<String>,
+) -> ThemeKind {
+    let Ok(root) = serde_yaml::from_str::<Value>(source) else {
+        return ThemeKind::Part;
+    };
+    let map = root.as_mapping();
+    let key = |k: &str| map.and_then(|m| m.get(Value::from(k)));
+    if key("complete").and_then(Value::as_bool) == Some(true) {
+        return ThemeKind::Theme;
+    }
+    let Some(extends) = key("extends").and_then(Value::as_str) else {
+        return ThemeKind::Part;
+    };
+    let extends = extends.trim();
+    if super::words::lookup(super::words::BUILTIN_THEMES, extends).is_some() {
+        return ThemeKind::Theme;
+    }
+    if let Some(name) = extends.strip_prefix('@') {
+        let Some(entry) = registry.entries.get(name) else {
+            return ThemeKind::Part;
+        };
+        if seen.iter().any(|n| n == name) {
+            return ThemeKind::Part;
+        }
+        seen.push(name.to_string());
+        return classify_source(&entry.source, &entry.path, registry, seen);
+    }
+    // A path `extends` resolves against the extending document's
+    // directory, as it does for the loader.
+    let dir = path
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let target = dir.join(extends);
+    let Ok(source) = std::fs::read_to_string(&target) else {
+        return ThemeKind::Part;
+    };
+    if seen.iter().any(|n| n == extends) {
+        return ThemeKind::Part;
+    }
+    seen.push(extends.to_string());
+    classify_source(&source, &target, registry, seen)
 }
 
 /// The process-global search path, seeded from the environment (see

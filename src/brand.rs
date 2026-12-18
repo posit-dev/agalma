@@ -24,8 +24,10 @@
 //! Typography lands on the root elements: `base` on [`Theme::text`],
 //! `headings` on `title` / `subtitle`, and `monospace` /
 //! `monospace-inline` / `monospace-block` / `link` on the rich-text
-//! sheet's `code` / `code_block` / `link` selectors. Relative sizes
-//! (`em` / `rem` / `%`) on `base.size` resolve against
+//! sheet's `code` / `code_block` / `link` selectors. Each slot takes
+//! the full options mapping (`family`, `weight`, `size`, …) or the
+//! format's shorthand, a bare family string (`base: Nunito Sans`).
+//! Relative sizes (`em` / `rem` / `%`) on `base.size` resolve against
 //! [`DEFAULT_TEXT_SIZE_PT`]; on
 //! any other slot they become a multiplier on the base size.
 //!
@@ -966,9 +968,17 @@ fn parse_style_list(value: &Value, path: &str) -> Result<Vec<FontStyle>, BrandEr
 }
 
 fn parse_type_options(value: &Value, path: &str) -> Result<TypeOptions, BrandError> {
+    // A slot spelled as a bare string is the family shorthand the
+    // format allows: `base: Nunito Sans` is `{family: Nunito Sans}`.
+    if let Some(family) = value.as_str() {
+        return Ok(TypeOptions {
+            family: Some(family.to_string()),
+            ..TypeOptions::default()
+        });
+    }
     let map = value.as_mapping().ok_or(BrandError::Type {
         path: path.to_string(),
-        expected: "a mapping",
+        expected: "a font-family string or a mapping",
     })?;
     let mut out = TypeOptions::default();
     for (key, value) in map {
