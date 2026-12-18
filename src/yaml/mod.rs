@@ -32,6 +32,18 @@
 //! The YAML parsing is `serde_yaml`'s; the color / length / margin /
 //! linetype micro-grammars are hand-written in `scalar`, and the
 //! keyword tables the loader and the exporter share live in `words`.
+//!
+//! # Editor support
+//!
+//! [`theme_schema_json`] emits the format's JSON Schema (draft-07),
+//! generated from the same `words` tables the loader reads. Any
+//! editor embedding yaml-language-server (VS Code, Positron, Neovim,
+//! Zed) lints, completes and documents theme documents against it;
+//! the committed copy lives at `schema/theme-yaml.schema.json` in the
+//! repository, and `docs/theme-yaml-reference.md` shows how to point
+//! files at it. The schema checks structure — keys, enums, shapes —
+//! while the loader remains the authority on semantics (named-color
+//! resolution, `extends` chains, the kind rules).
 //! The section parsers mirror the theme tree: `palette`, `element`,
 //! `axis`, `plot`, `legend` (with the strips), `geom`, `table`,
 //! `scales` and `rich`; the exporter's emitters live under `export`
@@ -50,6 +62,7 @@ mod registry;
 mod rich;
 mod scalar;
 mod scales;
+mod schema;
 mod table;
 mod value;
 mod words;
@@ -65,6 +78,7 @@ pub use export::{
 pub use registry::{
     add_theme_dir, export_theme_dir, scan_global, ThemeKind, ThemeRegistry, ThemeSearchPath,
 };
+pub use schema::theme_schema_json;
 
 use element::Sparse;
 use error::Result;

@@ -25,6 +25,7 @@ Every chrome field resolves by walking most-specific → least-specific and stop
 
 - [Theme YAML reference](docs/theme-yaml-reference.md) — the full user-facing documentation for the theme file format.
 - [Theme YAML design document](docs/theme-yaml.md) — the format's design rationale, including the default theme serialized in full.
+- [Editor integration](docs/theme-yaml-reference.md#editor-integration) — linting, hover and autocomplete for theme files in any editor embedding yaml-language-server, via the generated [JSON Schema](schema/theme-yaml.schema.json) (`yaml::theme_schema_json`).
 
 ## Consumers
 

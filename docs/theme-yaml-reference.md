@@ -27,6 +27,7 @@ For the design rationale behind the format, see
 - [Cascade containers](#cascade-containers)
 - [Built-in variants](#built-in-variants)
 - [Sharing themes](#sharing-themes)
+- [Editor integration](#editor-integration)
 - [Troubleshooting](#troubleshooting)
 - [Format versioning](#format-versioning)
 
@@ -977,6 +978,41 @@ every built-in variant round-trips exactly. The inherent losses are:
 concrete colors emit as 8-bit hex and quantize on re-load, and the
 merge-not-replace spots (border arrays, font feature lists, rich-text
 selector fields) cannot express removing a base's entries.
+
+## Editor integration
+
+The crate generates a JSON Schema for the format —
+`schema/theme-yaml.schema.json` in the repository — which editors
+embedding yaml-language-server (VS Code, Positron, Neovim, Zed) use
+for linting, hover documentation and autocomplete on theme documents.
+Point a file at it with a modeline on the first line:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/posit-dev/agalma/main/schema/theme-yaml.schema.json
+
+extends: minimal
+title:
+  font: { weight: 700 }
+```
+
+A relative path works too (`$schema=./schema/theme-yaml.schema.json`
+from a checkout), and VS Code / Positron users can bind it glob-wide
+in settings instead of per file:
+
+```json
+"yaml.schemas": {
+  "https://raw.githubusercontent.com/posit-dev/agalma/main/schema/theme-yaml.schema.json": ["*.theme.yaml", "themes/**/*.yaml"]
+}
+```
+
+The schema is generated from the same keyword tables the loader and
+exporter share, and CI checks it stays current. It validates
+structure — key names, enum words, value shapes, shorthand arity —
+but not semantics: named-color resolution, `extends` cycles and the
+kind rules are load-time concerns (see
+[Troubleshooting](#troubleshooting)). The scalar micro-grammars are
+checked with permissive patterns, so the loader remains the authority
+on what a length or color string means.
 
 ## Troubleshooting
 
