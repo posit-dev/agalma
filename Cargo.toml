@@ -19,7 +19,9 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 # Color types (`Color`, `ColorSpace`, `lerp_color`) and `LinetypeStep`,
 # re-exported from the style module so consumers name one crate.
-zygos = "0.5.1"
+# Devel version from GitHub until the serde support lands in a
+# crates.io release.
+zygos = { git = "https://github.com/posit-dev/zygos", rev = "049d8828345e9a3fa44c4e3d295711efdd3516b1" }
 kurbo = "0.13"
 # The YAML theme loader / exporter: `extends` chains, the color /
 # length / margin micro-grammars, and canonical-order export.

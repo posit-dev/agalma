@@ -980,6 +980,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 [[package]]
 name = "zygos"
 version = "0.5.1"
+source = "git+https://github.com/posit-dev/zygos?rev=049d8828345e9a3fa44c4e3d295711efdd3516b1#049d8828345e9a3fa44c4e3d295711efdd3516b1"
 dependencies = [
  "peniko",
  "serde",
