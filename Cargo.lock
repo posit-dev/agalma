@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "agalma"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "jsonschema",
  "kurbo",
@@ -979,8 +979,9 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zygos"
-version = "0.5.1"
-source = "git+https://github.com/posit-dev/zygos?rev=049d8828345e9a3fa44c4e3d295711efdd3516b1#049d8828345e9a3fa44c4e3d295711efdd3516b1"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "06a5eb36336722f8a112b87a63cee3eaf77e7efcf3a85b06238f4362ecc27e5f"
 dependencies = [
  "peniko",
  "serde",

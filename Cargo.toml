@@ -1,6 +1,6 @@
 [package]
 name = "agalma"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 rust-version = "1.86"
 description = "Theming vocabulary and theme structures for data visualization: lengths, palettes, element cascades, and a YAML theme format."
@@ -19,9 +19,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 # Color types (`Color`, `ColorSpace`, `lerp_color`) and `LinetypeStep`,
 # re-exported from the style module so consumers name one crate.
-# Devel version from GitHub until the serde support lands in a
-# crates.io release.
-zygos = { git = "https://github.com/posit-dev/zygos", rev = "049d8828345e9a3fa44c4e3d295711efdd3516b1" }
+zygos = "0.5.2"
 kurbo = "0.13"
 # The YAML theme loader / exporter: `extends` chains, the color /
 # length / margin micro-grammars, and canonical-order export.
