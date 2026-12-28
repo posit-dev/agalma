@@ -64,9 +64,12 @@ pub(super) fn emit_per_axis(w: &mut Emitter, axis: &PerAxis, base: &PerAxis) {
         emit_axis_theme(w, &axis.all, &base.all);
         w.close_map("all", opened, Empty::Emit);
     }
+    // `z` emits no side keys: a ternary channel has a single rail,
+    // resolved at side 0, so the channel layer says all there is.
     for (key, ch, sides) in [
-        ("x", 0usize, ["bottom", "top"]),
-        ("y", 1, ["left", "right"]),
+        ("x", 0usize, ["bottom", "top"].as_slice()),
+        ("y", 1, ["left", "right"].as_slice()),
+        ("z", 2, [].as_slice()),
     ] {
         let by_ch = &axis.by_channel[ch];
         let by_cs = &axis.by_channel_side[ch];
@@ -93,7 +96,8 @@ pub(super) fn emit_per_axis(w: &mut Emitter, axis: &PerAxis, base: &PerAxis) {
     w.close_map("axis", opened, Empty::Omit);
 }
 
-/// A `PerChannel<LineElement>` (the grid levels): `all` plus `x` / `y`.
+/// A `PerChannel<LineElement>` (the grid levels): `all` plus `x` /
+/// `y` / `z`.
 pub(super) fn emit_per_channel(
     w: &mut Emitter,
     key: &str,
@@ -105,7 +109,7 @@ pub(super) fn emit_per_channel(
     }
     let opened = w.open_map(key);
     emit_slot(w, "all", &channel.all, &base.all, emit_line_element);
-    for (key, i) in [("x", 0usize), ("y", 1)] {
+    for (key, i) in [("x", 0usize), ("y", 1), ("z", 2)] {
         emit_slot(
             w,
             key,

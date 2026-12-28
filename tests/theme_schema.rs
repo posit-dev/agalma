@@ -358,7 +358,7 @@ fn invalid_documents_are_schema_invalid() {
         ),
         // The plot section.
         ("plot: { pannel: {} }", "an unknown plot key"),
-        ("plot: { axis: { z: {} } }", "an unknown axis channel"),
+        ("plot: { axis: { w: {} } }", "an unknown axis channel"),
         (
             "plot: { legend: { direction: diagonal } }",
             "a bad legend direction",

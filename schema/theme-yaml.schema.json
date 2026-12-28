@@ -2882,7 +2882,7 @@
                                       "$ref": "#/definitions/lineElement"
                                     }
                                   ],
-                                  "description": "Both channels' grid lines."
+                                  "description": "Every channel's grid lines."
                                 },
                                 "x": {
                                   "anyOf": [
@@ -2947,10 +2947,26 @@
                                     }
                                   ],
                                   "description": "One channel's grid lines."
+                                },
+                                "z": {
+                                  "anyOf": [
+                                    {
+                                      "const": "blank",
+                                      "description": "Hide this element entirely."
+                                    },
+                                    {
+                                      "const": "inherit",
+                                      "description": "No opinion — the cascade decides."
+                                    },
+                                    {
+                                      "$ref": "#/definitions/lineElement"
+                                    }
+                                  ],
+                                  "description": "One channel's grid lines."
                                 }
                               },
                               "additionalProperties": false,
-                              "description": "A per-channel container: `all`, `x` / `y` (aliased `theta` / `radius`)."
+                              "description": "A per-channel container: `all`, `x` / `y` / `z` (the first two aliased `theta` / `radius`). `z` serves three-channel projections (Ternary)."
                             },
                             "minor": {
                               "type": "object",
@@ -2973,7 +2989,7 @@
                                       "$ref": "#/definitions/lineElement"
                                     }
                                   ],
-                                  "description": "Both channels' grid lines."
+                                  "description": "Every channel's grid lines."
                                 },
                                 "x": {
                                   "anyOf": [
@@ -3038,10 +3054,26 @@
                                     }
                                   ],
                                   "description": "One channel's grid lines."
+                                },
+                                "z": {
+                                  "anyOf": [
+                                    {
+                                      "const": "blank",
+                                      "description": "Hide this element entirely."
+                                    },
+                                    {
+                                      "const": "inherit",
+                                      "description": "No opinion — the cascade decides."
+                                    },
+                                    {
+                                      "$ref": "#/definitions/lineElement"
+                                    }
+                                  ],
+                                  "description": "One channel's grid lines."
                                 }
                               },
                               "additionalProperties": false,
-                              "description": "A per-channel container: `all`, `x` / `y` (aliased `theta` / `radius`)."
+                              "description": "A per-channel container: `all`, `x` / `y` / `z` (the first two aliased `theta` / `radius`). `z` serves three-channel projections (Ternary)."
                             }
                           },
                           "additionalProperties": false,
@@ -5131,10 +5163,166 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "z": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "anyOf": [
+                            {
+                              "const": "blank",
+                              "description": "Hide this element entirely."
+                            },
+                            {
+                              "const": "inherit",
+                              "description": "No opinion — the cascade decides."
+                            },
+                            {
+                              "$ref": "#/definitions/textElement"
+                            }
+                          ],
+                          "description": "The axis title."
+                        },
+                        "text": {
+                          "anyOf": [
+                            {
+                              "const": "blank",
+                              "description": "Hide this element entirely."
+                            },
+                            {
+                              "const": "inherit",
+                              "description": "No opinion — the cascade decides."
+                            },
+                            {
+                              "$ref": "#/definitions/textElement"
+                            }
+                          ],
+                          "description": "The tick labels."
+                        },
+                        "line": {
+                          "anyOf": [
+                            {
+                              "const": "blank",
+                              "description": "Hide this element entirely."
+                            },
+                            {
+                              "const": "inherit",
+                              "description": "No opinion — the cascade decides."
+                            },
+                            {
+                              "$ref": "#/definitions/lineElement"
+                            }
+                          ],
+                          "description": "The axis line."
+                        },
+                        "ticks": {
+                          "anyOf": [
+                            {
+                              "const": "blank",
+                              "description": "Hide this element entirely."
+                            },
+                            {
+                              "const": "inherit",
+                              "description": "No opinion — the cascade decides."
+                            },
+                            {
+                              "$ref": "#/definitions/lineElement"
+                            }
+                          ],
+                          "description": "The major ticks."
+                        },
+                        "ticks_minor": {
+                          "anyOf": [
+                            {
+                              "const": "blank",
+                              "description": "Hide this element entirely."
+                            },
+                            {
+                              "const": "inherit",
+                              "description": "No opinion — the cascade decides."
+                            },
+                            {
+                              "$ref": "#/definitions/lineElement"
+                            }
+                          ],
+                          "description": "The minor ticks."
+                        },
+                        "tick_length": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\s*[-+*/(). 0-9A-Za-z]+\\s*$",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            }
+                          ]
+                        },
+                        "tick_length_minor": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\s*[-+*/(). 0-9A-Za-z]+\\s*$",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            }
+                          ]
+                        },
+                        "tick_gap": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\s*[-+*/(). 0-9A-Za-z]+\\s*$",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            }
+                          ]
+                        },
+                        "title_gap": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\s*[-+*/(). 0-9A-Za-z]+\\s*$",
+                              "description": "A length: a bare number (pt), `Npt` absolute, `Nx` parent-relative, or an arithmetic expression over those and the root anchors (`0.5 * text.size`, `text.size / 4`; anchors are `text.size`, `text.lineheight`, `line.width`)."
+                            }
+                          ]
+                        },
+                        "title_location": {
+                          "enum": [
+                            "outside",
+                            "inside"
+                          ],
+                          "description": "Where the title sits relative to the labels."
+                        },
+                        "label_location": {
+                          "enum": [
+                            "outside",
+                            "inside"
+                          ],
+                          "description": "Where the labels sit relative to the plot."
+                        },
+                        "blank": {
+                          "type": "boolean",
+                          "description": "Blank this channel's unstated leaf slots."
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false,
-                  "description": "The axis cascade: `all`, then per channel (`x` / `y`, aliased `theta` / `radius` in polar contexts), then per side. `x` and `theta` — likewise `y` and `radius` — are aliases; use one."
+                  "description": "The axis cascade: `all`, then per channel (`x` / `y` / `z`, the first two aliased `theta` / `radius` in polar contexts), then per side. `x` and `theta` — likewise `y` and `radius` — are aliases; use one. `z` serves three-channel projections (Ternary) and takes no side keys."
                 }
               ]
             },

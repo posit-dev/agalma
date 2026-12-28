@@ -258,7 +258,7 @@ which expands to `blank` on every slot inside it, recursively:
 
 ```yaml
 plot:
-  axis: blank                  # every axis, both channels, both sides
+  axis: blank                  # every axis, every channel, both sides
 ```
 
 Deeper settings win over the blank above them, so exemptions are
@@ -603,8 +603,8 @@ panel:
       all: { color: grid, width: 0.25pt }
 ```
 
-The grid channels are a `PerChannel` container: `all`, `x`, `y` (with
-`theta` / `radius` accepted as aliases for polar plots). Blanking `x`
+The grid channels are a `PerChannel` container: `all`, `x`, `y`, `z` (with
+?`theta` / `radius` accepted as aliases for polar plots). Blanking `x`
 really does leave the `y` channel and the shared `all` hairline alone.
 
 #### Per-side borders: `sides`
@@ -929,9 +929,9 @@ never raw indices:
 
 | container | shape | used for |
 | --- | --- | --- |
-| `PerChannel` | `{ all, x, y }` (`theta` / `radius` aliased) | panel grids |
+| `PerChannel` | `{ all, x, y, z }` (`theta` / `radius` aliased) | panel grids |
 | `Sided` | `{ all, x: { top, bottom }, y: { left, right } }` | strips |
-| `PerAxis` | `all` / `x` / `y` / `x.bottom` / … | axes |
+| `PerAxis` | `all` / `x` / `y` / `z` / `x.bottom` / … | axes |
 | `Alternating` | `{ all, odd, even }` | table body / columns |
 | name map | name → partial | `legend_variants` |
 

@@ -14,22 +14,23 @@ use super::element::Element;
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PerChannel<T> {
-    /// Applies to both channels unless overridden by `by_channel[i]`.
+    /// Applies to every channel unless overridden by `by_channel[i]`.
     pub all: Element<T>,
-    /// Per-channel override. `by_channel[0]` overrides `all` for
-    /// channel 0; `by_channel[1]` for channel 1. Channel 0 / 1
-    /// meaning is projection-defined (Cartesian = x / y; Polar =
-    /// theta / radius).
-    pub by_channel: [Element<T>; 2],
+    /// Per-channel override. `by_channel[i]` overrides `all` for
+    /// channel `i`. Channel numbering is projection-defined
+    /// (Cartesian = x / y; Polar = theta / radius; Ternary = the
+    /// three vertex channels). Two-channel projections use only the
+    /// first two slots.
+    pub by_channel: [Element<T>; 3],
 }
 
 impl<T> PerChannel<T> {
-    /// Construct with `all = Set(value)` and both channel overrides
+    /// Construct with `all = Set(value)` and every channel override
     /// inheriting.
     pub fn new(value: T) -> Self {
         Self {
             all: Element::Set(value),
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         }
     }
 
@@ -38,7 +39,7 @@ impl<T> PerChannel<T> {
     /// to `None`.
     pub fn resolve(&self, ch: u8) -> Option<&T> {
         let i = ch as usize;
-        debug_assert!(i < 2, "channel index out of range: {ch}");
+        debug_assert!(i < 3, "channel index out of range: {ch}");
         let parent = self.all.as_set();
         self.by_channel.get(i).and_then(|e| e.cascade(parent))
     }
@@ -48,7 +49,7 @@ impl<T: Default> Default for PerChannel<T> {
     fn default() -> Self {
         Self {
             all: Element::Set(T::default()),
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         }
     }
 }
@@ -186,7 +187,7 @@ impl<P> PerChannel<P> {
         P: ElementPartOf,
     {
         merge_slot_keep(&mut base.all, &self.all);
-        for ch in 0..2 {
+        for ch in 0..3 {
             merge_slot_keep(&mut base.by_channel[ch], &self.by_channel[ch]);
         }
     }
@@ -198,10 +199,9 @@ impl<P: ElementPartOf> MergeOver for PerChannel<P> {
     fn merged_over(&self, base: &Self) -> Self {
         Self {
             all: compose_slot(&self.all, &base.all),
-            by_channel: [
-                compose_slot(&self.by_channel[0], &base.by_channel[0]),
-                compose_slot(&self.by_channel[1], &base.by_channel[1]),
-            ],
+            by_channel: std::array::from_fn(|ch| {
+                compose_slot(&self.by_channel[ch], &base.by_channel[ch])
+            }),
         }
     }
 }

@@ -57,6 +57,13 @@ pub(crate) fn blank_per_axis(axis: &mut PerAxisPart) {
                     }
                 }
             }
+            // Channel 2 (`z`) has no side slots in the format — a
+            // single rail resolves side 0 — so its blanks land on the
+            // channel layer, the layer the exporter emits.
+            let z = &mut axis.by_channel[2];
+            if !stated_all && z.$field.is_none() {
+                z.$field = Some(Element::Blank);
+            }
         )+};
     }
     expand!(title, text, line, ticks, ticks_minor);
@@ -69,9 +76,18 @@ fn blank_axis_channel(axis: &mut PerAxisPart, ch: usize) {
     macro_rules! expand {
         ($($field:ident),+) => {$(
             let stated = axis.by_channel[ch].$field.is_some();
-            for cell in &mut axis.by_channel_side[ch] {
-                if !stated && cell.$field.is_none() {
-                    cell.$field = Some(Element::Blank);
+            if ch == 2 {
+                // `z` has no side slots in the format — a single rail
+                // resolves side 0 — so the blank lands on the channel
+                // layer, the layer the exporter emits.
+                if !stated {
+                    axis.by_channel[ch].$field = Some(Element::Blank);
+                }
+            } else {
+                for cell in &mut axis.by_channel_side[ch] {
+                    if !stated && cell.$field.is_none() {
+                        cell.$field = Some(Element::Blank);
+                    }
                 }
             }
         )+};
@@ -108,7 +124,7 @@ pub(crate) fn blank_sided<P>(sided: &mut Sided<P>) {
     }
 }
 
-/// A `PerChannel` container — `{ all, x, y }` with `theta` / `radius`
+/// A `PerChannel` container — `{ all, x, y, z }` with `theta` / `radius`
 /// aliases — over line-element slots.
 pub(crate) fn parse_per_channel(
     channel: &mut PerChannel<LineElementPart>,
@@ -132,8 +148,14 @@ pub(crate) fn parse_per_channel(
             element::parse_line_element,
         )?;
     }
-    let mut channel_seen = [false; 2];
-    for (key, ch) in [("x", 0usize), ("y", 1), ("theta", 0), ("radius", 1)] {
+    let mut channel_seen = [false; 3];
+    for (key, ch) in [
+        ("x", 0usize),
+        ("y", 1),
+        ("z", 2),
+        ("theta", 0),
+        ("radius", 1),
+    ] {
         if let Some(v) = map.take(key)? {
             if channel_seen[ch] {
                 let alias = if ch == 0 {
@@ -250,16 +272,19 @@ pub(crate) fn parse_per_axis(
     // Blank expansion runs after the sibling keys parse, so a slot
     // they state is left alone as an exemption (see `blank_per_axis`).
     let blank_all = map.take_bool("blank")? == Some(true);
-    let mut blank_channels = [false; 2];
+    let mut blank_channels = [false; 3];
     if let Some(v) = map.take("all")? {
         parse_axis_value(&mut per_axis.all, v, palette, &format!("{path}.all"))?;
     }
-    let mut channel_seen = [false; 2];
+    let mut channel_seen = [false; 3];
+    // `z` takes no side keys: a ternary channel has a single rail,
+    // resolved at side 0, so the channel layer says all there is.
     for (key, ch, sides) in [
-        ("x", 0usize, ["bottom", "top"]),
-        ("theta", 0, ["bottom", "top"]),
-        ("y", 1, ["left", "right"]),
-        ("radius", 1, ["left", "right"]),
+        ("x", 0usize, ["bottom", "top"].as_slice()),
+        ("theta", 0, ["bottom", "top"].as_slice()),
+        ("y", 1, ["left", "right"].as_slice()),
+        ("radius", 1, ["left", "right"].as_slice()),
+        ("z", 2, [].as_slice()),
     ] {
         if let Some(v) = map.take(key)? {
             let cpath = format!("{path}.{key}");

@@ -167,11 +167,11 @@ impl Theme {
         t.plot.panel_border = Element::Blank;
         t.plot.panel_grid_major = PerChannel {
             all: Element::Blank,
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         };
         t.plot.panel_grid_minor = PerChannel {
             all: Element::Blank,
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         };
         t.plot.axis.all.line = Element::Set(LineElement {
             color: Some(ThemeColor::Ink),
@@ -241,11 +241,11 @@ impl Theme {
         t.plot.panel_border = Element::Blank;
         t.plot.panel_grid_major = PerChannel {
             all: Element::Blank,
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         };
         t.plot.panel_grid_minor = PerChannel {
             all: Element::Blank,
-            by_channel: [Element::Inherit, Element::Inherit],
+            by_channel: [Element::Inherit, Element::Inherit, Element::Inherit],
         };
         t.plot.strip_background.all = Element::Blank;
         t.plot.axis = super::axis::PerAxis::new(super::axis::AxisTheme {

@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking: the channel containers are three-channel.**
+  `PerChannel::by_channel` and `PerAxis::by_channel` widen from
+  `[T; 2]` to `[T; 3]`, and `PerAxis::by_channel_side` from
+  `[[T; 2]; 2]` to `[[T; 2]; 3]` (the sparse `PerAxisPart` mirrors
+  widen likewise), so three-channel projections (Ternary) get their
+  own theme layers instead of resolving the channel-agnostic `all`.
+  Two-channel projections use only the first two slots; a channel
+  with a single axis placement (a ternary rail) resolves side 0. In
+  the YAML format the third channel spells `z` in both containers
+  (`axis: { z: … }` takes no side keys; `panel: { grid: { major: { z: … } } }`),
+  and the JSON schema admits it. Serialized themes written before
+  the widening do not read back, since the arrays changed length.
+
 - **Table `row_group` text is top-aligned by default**, in both
   `TableTheme::gt()` and `TableTheme::default()`. A rowspanned
   group-stub label now reads from the first row of its group (gt's

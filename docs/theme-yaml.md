@@ -369,7 +369,7 @@ recursively:
 
 ```yaml
 plot:
-  axis: blank                  # every axis, both channels, both sides
+  axis: blank                  # every axis, every channel, both sides
 ```
 
 Non-element fields (lengths, locations) are untouched — they are
@@ -790,18 +790,19 @@ the same spellings.
 Containers read as nested maps with semantic names — never raw
 indices.
 
-**`PerChannel<T>`** (grids): `{ all, x, y }`. `theta` / `radius` are
+**`PerChannel<T>`** (grids): `{ all, x, y, z }`. `theta` / `radius` are
 accepted as aliases for `x` / `y` in polar contexts and resolve to the
-same channels.
+same channels. `z` serves three-channel projections (Ternary).
 
 **`Sided<T>`** (strips): `{ all, x: { top, bottom }, y: { left, right } }`.
 Side keys may also appear directly under `all` for the common
 "every bottom strip" case; a side key under `all` is sugar for the two
 `(channel, side)` slots on that side.
 
-**`PerAxis`**: `all` / `x` / `y` / `x.bottom` etc., each holding an
+**`PerAxis`**: `all` / `x` / `y` / `z` / `x.bottom` etc., each holding an
 `AxisTheme` partial whose fields merge per-field, matching
-`PerAxis::resolve`:
+`PerAxis::resolve`. `z` is the third channel's layer (Ternary) and
+takes no side keys, since a ternary channel has a single rail:
 
 ```yaml
 plot:

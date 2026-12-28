@@ -1142,22 +1142,23 @@ fn axis_value() -> Json {
     ])
 }
 
-/// An axis channel layer: field keys plus side-keyed nesting.
-fn axis_channel(sides: [&str; 2]) -> Json {
-    axis_fields(vec![
-        (
-            "blank",
-            typed("boolean", "Blank this channel's unstated leaf slots."),
-        ),
-        (sides[0], axis_value()),
-        (sides[1], axis_value()),
-    ])
+/// An axis channel layer: field keys plus side-keyed nesting. A
+/// channel with a single rail (Ternary's `z`) takes no side keys.
+fn axis_channel(sides: &[&str]) -> Json {
+    let mut fields = vec![(
+        "blank",
+        typed("boolean", "Blank this channel's unstated leaf slots."),
+    )];
+    for side in sides {
+        fields.push((*side, axis_value()));
+    }
+    axis_fields(fields)
 }
 
 /// The `PerAxis` cascade under `plot.axis`.
 fn per_axis() -> Json {
-    let channel_x = axis_channel(["bottom", "top"]);
-    let channel_y = axis_channel(["left", "right"]);
+    let channel_x = axis_channel(&["bottom", "top"]);
+    let channel_y = axis_channel(&["left", "right"]);
     any_of(vec![
         keyword(
             "blank",
@@ -1171,10 +1172,12 @@ fn per_axis() -> Json {
                 ("theta", channel_x),
                 ("y", channel_y.clone()),
                 ("radius", channel_y),
+                ("z", axis_channel(&[])),
             ],
-            "The axis cascade: `all`, then per channel (`x` / `y`, aliased `theta` / \
-             `radius` in polar contexts), then per side. `x` and `theta` — likewise `y` \
-             and `radius` — are aliases; use one.",
+            "The axis cascade: `all`, then per channel (`x` / `y` / `z`, the first two \
+             aliased `theta` / `radius` in polar contexts), then per side. `x` and \
+             `theta` — likewise `y` and `radius` — are aliases; use one. `z` serves \
+             three-channel projections (Ternary) and takes no side keys.",
         ),
     ])
 }
@@ -1185,13 +1188,15 @@ fn per_channel_line() -> Json {
     closed_object(
         vec![
             ("blank", typed("boolean", "Blank the unstated channels.")),
-            ("all", slot("lineElement", "Both channels' grid lines.")),
+            ("all", slot("lineElement", "Every channel's grid lines.")),
             ("x", channel.clone()),
             ("theta", channel.clone()),
             ("y", channel.clone()),
-            ("radius", channel),
+            ("radius", channel.clone()),
+            ("z", channel),
         ],
-        "A per-channel container: `all`, `x` / `y` (aliased `theta` / `radius`).",
+        "A per-channel container: `all`, `x` / `y` / `z` (the first two aliased \
+         `theta` / `radius`). `z` serves three-channel projections (Ternary).",
     )
 }
 

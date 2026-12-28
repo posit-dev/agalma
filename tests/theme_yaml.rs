@@ -1518,6 +1518,49 @@ fn part_blanks_one_grid_channel_only() {
     assert!(grid.all.as_set().is_some(), "the shared hairline stays");
 }
 
+/// The third channel spells `z` in both channel containers: the
+/// panel grid's `PerChannel` and the axis cascade's channel layer
+/// (which takes no side keys — a ternary channel has a single rail).
+#[test]
+fn part_addresses_the_third_channel_as_z() {
+    let part = agalma::yaml::load_theme_part(
+        "plot: { panel: { grid: { major: { z: blank } } }, axis: { z: { tick_length: 9pt } } }\n",
+    )
+    .unwrap();
+    let merged = Theme::default().merge(&part);
+    let grid = &merged.plot.panel_grid_major;
+    assert!(grid.by_channel[2].is_blank(), "z grid blanked");
+    assert!(grid.by_channel[0].is_inherit(), "x grid keeps its slot");
+    assert_eq!(
+        merged.plot.axis.by_channel[2].tick_length,
+        Some(agalma::Length::Abs(9.0)),
+        "the z channel layer takes axis fields"
+    );
+    // The z layer cascades into the channel's resolved axis.
+    let resolved = merged.plot.axis.resolve(2, 0);
+    assert_eq!(resolved.tick_length, agalma::Length::Abs(9.0));
+}
+
+/// Blank expansion keeps the third channel on the layer the exporter
+/// emits: `z` has no side slots in the format, so its blanks land on
+/// the channel layer and survive an export round-trip.
+#[test]
+fn z_blank_survives_export_round_trip() {
+    for source in ["plot: { axis: blank }\n", "plot: { axis: { z: blank } }\n"] {
+        let part = agalma::yaml::load_theme_part(source).unwrap();
+        let merged = Theme::default().merge(&part);
+        let before = format!("{:?}", merged.plot.axis.resolve(2, 0));
+        let yaml = agalma::yaml::export_theme(&merged);
+        let reloaded = agalma::yaml::load_theme(&yaml).unwrap();
+        let after = format!("{:?}", reloaded.plot.axis.resolve(2, 0));
+        assert_eq!(before, after, "z axis changed across export: {source}");
+        assert!(
+            yaml.contains("blank"),
+            "the z blank is emitted: {source}\n{yaml}"
+        );
+    }
+}
+
 /// A geom tweak merges field-by-field: sibling defaults survive.
 #[test]
 fn part_geom_tweak_keeps_sibling_defaults() {

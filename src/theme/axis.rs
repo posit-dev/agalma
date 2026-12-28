@@ -160,10 +160,18 @@ fn build_axis_concrete_defaults() -> AxisTheme {
 pub struct PerAxis {
     /// Applies to every axis.
     pub all: AxisTheme,
-    /// Per-channel override (sparse).
-    pub by_channel: [AxisTheme; 2],
-    /// Per-(channel, side) override (sparse, most specific).
-    pub by_channel_side: [[AxisTheme; 2]; 2],
+    /// Per-channel override (sparse). Channel numbering is
+    /// projection-defined (Cartesian = x / y; Polar = theta /
+    /// radius; Ternary = the three vertex channels); two-channel
+    /// projections use only the first two slots.
+    pub by_channel: [AxisTheme; 3],
+    /// Per-(channel, side) override (sparse, most specific). A
+    /// channel with a single axis placement (e.g. a ternary rail)
+    /// resolves side 0. Channel 2's row is never styled by the YAML
+    /// format — the channel layer says all there is there — so
+    /// consumers should write `by_channel[2]`, not this row, and
+    /// exporters may omit it.
+    pub by_channel_side: [[AxisTheme; 2]; 3],
 }
 
 impl PerAxis {
@@ -171,11 +179,8 @@ impl PerAxis {
     pub fn new(root: AxisTheme) -> Self {
         Self {
             all: root,
-            by_channel: [AxisTheme::default(), AxisTheme::default()],
-            by_channel_side: [
-                [AxisTheme::default(), AxisTheme::default()],
-                [AxisTheme::default(), AxisTheme::default()],
-            ],
+            by_channel: std::array::from_fn(|_| AxisTheme::default()),
+            by_channel_side: std::array::from_fn(|_| [AxisTheme::default(), AxisTheme::default()]),
         }
     }
 
@@ -205,7 +210,7 @@ impl PerAxis {
     ) -> ResolvedAxis {
         let ci = ch as usize;
         let si = side as usize;
-        debug_assert!(ci < 2 && si < 2, "channel/side out of range: {ch}, {side}");
+        debug_assert!(ci < 3 && si < 2, "channel/side out of range: {ch}, {side}");
 
         let defaults = axis_concrete_defaults();
         let axis_root_text = self.all.text.as_set();
@@ -555,10 +560,16 @@ impl AxisThemePart {
 pub struct PerAxisPart {
     /// Overrides applying to every axis.
     pub all: AxisThemePart,
-    /// Per-channel overrides: `[x, y]` (or `[theta, radius]`).
-    pub by_channel: [AxisThemePart; 2],
-    /// Per-(channel, side) overrides: `[[bottom, top], [left, right]]`.
-    pub by_channel_side: [[AxisThemePart; 2]; 2],
+    /// Per-channel overrides: `[x, y, z]` (or `[theta, radius, —]`;
+    /// the third slot serves three-channel projections such as
+    /// Ternary).
+    pub by_channel: [AxisThemePart; 3],
+    /// Per-(channel, side) overrides: `[[bottom, top], [left, right],
+    /// [—, —]]` — side slots follow the channel's axis placements, and
+    /// a channel with a single placement resolves side 0. Channel 2's
+    /// row is never styled by the YAML format; the channel layer says
+    /// all there is there.
+    pub by_channel_side: [[AxisThemePart; 2]; 3],
 }
 
 impl PerAxisPart {
@@ -576,7 +587,7 @@ impl PerAxisPart {
     /// Apply this override in place onto `per_axis`, layer by layer.
     pub fn apply_to(&self, per_axis: &mut PerAxis) {
         self.all.apply_to(&mut per_axis.all);
-        for ch in 0..2 {
+        for ch in 0..3 {
             self.by_channel[ch].apply_to(&mut per_axis.by_channel[ch]);
             for side in 0..2 {
                 self.by_channel_side[ch][side].apply_to(&mut per_axis.by_channel_side[ch][side]);
@@ -588,20 +599,14 @@ impl PerAxisPart {
     pub fn merged_over(&self, base: &Self) -> Self {
         Self {
             all: self.all.merged_over(&base.all),
-            by_channel: [
-                self.by_channel[0].merged_over(&base.by_channel[0]),
-                self.by_channel[1].merged_over(&base.by_channel[1]),
-            ],
-            by_channel_side: [
-                [
-                    self.by_channel_side[0][0].merged_over(&base.by_channel_side[0][0]),
-                    self.by_channel_side[0][1].merged_over(&base.by_channel_side[0][1]),
-                ],
-                [
-                    self.by_channel_side[1][0].merged_over(&base.by_channel_side[1][0]),
-                    self.by_channel_side[1][1].merged_over(&base.by_channel_side[1][1]),
-                ],
-            ],
+            by_channel: std::array::from_fn(|ch| {
+                self.by_channel[ch].merged_over(&base.by_channel[ch])
+            }),
+            by_channel_side: std::array::from_fn(|ch| {
+                std::array::from_fn(|side| {
+                    self.by_channel_side[ch][side].merged_over(&base.by_channel_side[ch][side])
+                })
+            }),
         }
     }
 }
