@@ -149,8 +149,10 @@ impl Default for BarTheme {
             width: Some(DEFAULT_BAR_WIDTH),
             frame: Element::Set(RectElement {
                 // Explicit None: the bar's own gradient fills the
-                // interior, so the frame stays unfilled.
+                // interior, so the frame stays unfilled. No stroke
+                // either — ggplot2's `guide_colorbar` draws none.
                 fill: None,
+                linewidth_pt: Some(Length::Abs(0.0)),
                 ..RectElement::default()
             }),
         }

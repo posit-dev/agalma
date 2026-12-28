@@ -1044,7 +1044,8 @@ plot:
     bar:
       length: 100pt
       width: 1.2 * text.lineheight
-      frame: {}
+      frame:
+        width: 0
     spacing: 10pt
     gap: 10pt
   strip:
@@ -1143,6 +1144,7 @@ table:
       color: strip_text
       size: 0.8x
       align: start
+      valign: top
     background:
       fill: strip
   summary:

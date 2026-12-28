@@ -1149,6 +1149,10 @@ impl TableTheme {
             row_group: TableCellTheme {
                 text: Element::Set(ink_text(TextElement {
                     align: Some(crate::style::HAlign::Start),
+                    // A rowspanned group-stub label reads from the first
+                    // row of its group (gt's `vertical-align: top`); a
+                    // full-width label spans one row, where it is moot.
+                    valign: Some(crate::style::VAlign::Top),
                     ..TextElement::default()
                 })),
                 // The rule below a group label matches the row-group
@@ -1463,6 +1467,7 @@ impl Default for TableTheme {
                     size_pt: Some(Length::Rel(0.8)),
                     color: Some(strip_text()),
                     align: Some(crate::style::HAlign::Start),
+                    valign: Some(crate::style::VAlign::Top),
                     ..TextElement::default()
                 }),
                 background: Element::Set(RectElement {

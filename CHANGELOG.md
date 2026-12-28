@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Table `row_group` text is top-aligned by default**, in both
+  `TableTheme::gt()` and `TableTheme::default()`. A rowspanned
+  group-stub label now reads from the first row of its group (gt's
+  `vertical-align: top`); a full-width group label spans a single row,
+  where the alignment makes no difference.
+- **The colorbar legend frame is no longer stroked by default.**
+  `BarTheme::default()`'s frame keeps its unfilled interior but drops
+  the outline, matching ggplot2's `guide_colorbar`.
+
 ## [0.2.2] - 2026-12-21
 
 ### Added
