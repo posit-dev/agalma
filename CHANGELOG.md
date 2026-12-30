@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-30
 
 ### Changed
 
@@ -21,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`axis: { z: … }` takes no side keys; `panel: { grid: { major: { z: … } } }`),
   and the JSON schema admits it. Serialized themes written before
   the widening do not read back, since the arrays changed length.
-
 - **Table `row_group` text is top-aligned by default**, in both
   `TableTheme::gt()` and `TableTheme::default()`. A rowspanned
   group-stub label now reads from the first row of its group (gt's
@@ -35,7 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`serde` feature.** `Serialize` / `Deserialize` derives across the public theme tree — `Theme`, `ThemePart`, every sub-theme and `*Part` type, elements, cascades, the length / palette / font / filter vocabulary and the rich-text style sheet — so a theme round-trips through JSON or any other serde format. `Theme::rich_text` defaults to the standard sheet when absent, and `StyleDelta` fields are all optional. Requires zygos with its `serde` feature.
+- **`serde` feature.** `Serialize` / `Deserialize` derives across
+  the public theme tree — `Theme`, `ThemePart`, every sub-theme and
+  `*Part` type, elements, cascades, the length / palette / font /
+  filter vocabulary and the rich-text style sheet — so a theme
+  round-trips through JSON or any other serde format.
+  `Theme::rich_text` defaults to the standard sheet when absent, and
+  `StyleDelta` fields are all optional. Requires zygos with its
+  `serde` feature.
 
 ## [0.2.1] - 2026-12-14
 
